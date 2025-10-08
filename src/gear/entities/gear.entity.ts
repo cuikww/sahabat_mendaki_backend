@@ -1,0 +1,55 @@
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  UpdateDateColumn,
+  ManyToOne,
+  OneToMany,
+  JoinColumn,
+} from 'typeorm';
+import { User } from '../../users/entities/user.entity';
+import { GearImage } from './gear-image.entity';
+
+@Entity('gear')
+export class Gear {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column()
+  name: string;
+
+  @Column('text')
+  description: string;
+
+  @Column()
+  category: string;
+
+  @Column({ nullable: true })
+  brand: string;
+
+  @Column('float')
+  rentalPricePerDay: number;
+
+  @Column('int', { default: 1 })
+  stock: number;
+
+  @Column()
+  ownerId: string; // Kolom ini mempercepat pengecekan kepemilikan
+
+  @ManyToOne(() => User, (user) => user.ownedGear, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'ownerId' })
+  owner: User;
+
+  @OneToMany(() => GearImage, (image) => image.gear, {
+    cascade: true,
+    eager: true, // Otomatis memuat gambar saat query gear
+  })
+  images: GearImage[];
+
+  @CreateDateColumn()
+  createdAt: Date;
+
+  @UpdateDateColumn()
+  updatedAt: Date;
+}
