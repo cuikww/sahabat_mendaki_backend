@@ -37,6 +37,12 @@ export class GearService {
   async findAll(): Promise<Gear[]> {
     return this.gearRepository.find();
   }
+  async findAllByOwner(owner: User): Promise<Gear[]> {
+    return this.gearRepository.find({
+      where: { ownerId: owner.id },
+      order: { createdAt: 'DESC' }, // Opsional: urutkan dari yang terbaru
+    });
+  }
 
   async findOne(id: string): Promise<Gear> {
     const gear = await this.gearRepository.findOneBy({ id });

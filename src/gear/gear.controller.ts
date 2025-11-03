@@ -14,7 +14,7 @@ import { CreateGearDto } from './dto/create-gear.dto';
 import { UpdateGearDto } from './dto/update-gear.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from 'src/common/guards/roles.guard';
-import { Roles } from 'src/common/decorators/roles.decorator';
+import { Roles } from '../common/decorators/roles.decorator';
 import { UserRole } from '../common/enums/user-role.enum';
 import { GetUser } from '../common/decorators/get-user.decorator';
 import { User } from '../users/entities/user.entity';
@@ -33,6 +33,13 @@ export class GearController {
   @Get()
   findAll() {
     return this.gearService.findAll();
+  }
+  kk
+  @Get('my-gear')
+  @Roles(UserRole.GEAR_OWNER)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  findMyGear(@GetUser() user: User) {
+    return this.gearService.findAllByOwner(user);
   }
 
   @Get(':id')

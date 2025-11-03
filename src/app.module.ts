@@ -8,6 +8,8 @@ import { AppService } from './app.service';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { GearModule } from './gear/gear.module';
+import { ServicesModule } from './services/service.module';
+import { ReviewsModule } from './reviews/reviews.module';
 
 @Module({
   imports: [
@@ -19,6 +21,8 @@ import { GearModule } from './gear/gear.module';
       imports: [UsersModule,
         AuthModule,
         GearModule,
+        ServicesModule,
+        ReviewsModule,
         ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({

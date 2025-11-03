@@ -8,16 +8,13 @@ import { RegisterProviderDto } from './dto/register-provider.dto';
 export class AuthController {
   constructor(private authService: AuthService) {}
 
-  // Endpoint baru untuk pelanggan
   @Post('register/customer')
   registerCustomer(@Body() registerCustomerDto: RegisterCustomerDto) {
     return this.authService.registerCustomer(registerCustomerDto);
   }
 
-  // Endpoint baru untuk penyedia (Guide atau Gear Owner)
   @Post('register/provider')
   registerProvider(@Body() registerProviderDto: RegisterProviderDto) {
-    // Anda bisa membuat DTO & service method yang berbeda untuk Guide jika perlu
     return this.authService.registerProvider(registerProviderDto);
   }
 

@@ -1,3 +1,5 @@
+// src/users/entities/user.entity.ts
+
 import {
   Entity,
   PrimaryGeneratedColumn,
@@ -9,7 +11,10 @@ import {
 } from 'typeorm';
 import { UserRole } from '../../common/enums/user-role.enum';
 import { Profile } from './profile.entity';
-import { Gear } from 'src/gear/entities/gear.entity';
+import { Gear } from '../../gear/entities/gear.entity';
+import { Service } from '../../services/entities/service.entity';
+import { Review } from '../../reviews/entities/review.entity';
+
 
 @Entity('users')
 export class User {
@@ -43,6 +48,12 @@ export class User {
 
   @OneToMany(() => Gear, (gear) => gear.owner)
   ownedGear: Gear[];
+
+  @OneToMany(() => Service, (service) => service.guide)
+  guideServices: Service[];
+
+  @OneToMany(() => Review, (review) => review.reviewer)
+  reviewsGiven: Review[];
 
   @CreateDateColumn()
   createdAt: Date;

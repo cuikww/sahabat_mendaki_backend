@@ -10,6 +10,7 @@ import {
 } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
 import { GearImage } from './gear-image.entity';
+import { Review } from '../../reviews/entities/review.entity';
 
 @Entity('gear')
 export class Gear {
@@ -46,6 +47,9 @@ export class Gear {
     eager: true, // Otomatis memuat gambar saat query gear
   })
   images: GearImage[];
+
+  @OneToMany(() => Review, (review) => review.gear)
+  reviews: Review[];
 
   @CreateDateColumn()
   createdAt: Date;
