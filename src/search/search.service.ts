@@ -66,6 +66,7 @@ export class SearchService {
 
         const skip = (page - 1) * limit;
 
+        // Di dalam search()
         let gearQuery = this.gearRepo
             .createQueryBuilder('gear')
             .leftJoin('gear.images', 'images')
@@ -82,8 +83,8 @@ export class SearchService {
                 'images.url AS images_url',
                 'owner.id AS owner_id',
                 'profile.storeName AS profile_storeName',
-                'profile.logo AS profile_logo',
-                'profile.address AS profile_address',
+                'owner.profilePicture AS profile_logo',     // BENAR
+                'profile.storeAddress AS profile_address',  // BENAR
             ])
             .addSelect('COALESCE(AVG(reviews.rating), 0)', 'avgRating')
             .addSelect('COUNT(reviews.id)', 'reviewCount')
@@ -122,10 +123,11 @@ export class SearchService {
             gearQuery = gearQuery.andWhere('gear.category = :category', { category });
         }
 
+        // Di filter location
         if (location) {
             const likeLoc = `%${location}%`;
             serviceQuery = serviceQuery.andWhere('service.location ILIKE :location', { location: likeLoc });
-            gearQuery = gearQuery.andWhere('profile.address ILIKE :location', { location: likeLoc });
+            gearQuery = gearQuery.andWhere('profile.storeAddress ILIKE :location', { location: likeLoc });
         }
 
         if (minPrice !== undefined) {
