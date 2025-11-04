@@ -10,20 +10,26 @@ import { AuthModule } from './auth/auth.module';
 import { GearModule } from './gear/gear.module';
 import { ServicesModule } from './services/service.module';
 import { ReviewsModule } from './reviews/reviews.module';
+import { SearchModule } from './search/search.module';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtAuthGuard } from './auth/guards/jwt-auth.guard'; // Pastikan ini di-import
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    
+
     TypeOrmModule.forRootAsync({
-      imports: [UsersModule,
+      imports: [
+        UsersModule,
         AuthModule,
         GearModule,
         ServicesModule,
         ReviewsModule,
-        ConfigModule],
+        SearchModule,
+        ConfigModule,
+      ],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         type: 'postgres',
@@ -32,17 +38,29 @@ import { ReviewsModule } from './reviews/reviews.module';
         username: configService.get<string>('DB_USERNAME'),
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_DATABASE'),
-        
-        autoLoadEntities: true, 
-        
-        synchronize: true, 
+        autoLoadEntities: true,
+        synchronize: true,
         ssl: {
           rejectUnauthorized: false,
         },
       }),
     }),
+
+    // Module lain
+    UsersModule,
+    AuthModule,
+    GearModule,
+    ServicesModule,
+    ReviewsModule,
+    SearchModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard, // SEMUA ROUTE DILINDUNGI JWT
+    },
+  ],
 })
-export class AppModule {}
+export class AppModule { }
