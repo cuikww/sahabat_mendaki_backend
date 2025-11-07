@@ -15,7 +15,7 @@ interface GearRawResult {
     gear_category: string;
     gear_rentalPricePerDay: number;
     gear_stock: number;
-    images_url: string | null;
+    images_urls: string[]; // array!
     owner_id: string;
     profile_storeName: string | null;
     profile_logo: string | null;
@@ -67,6 +67,7 @@ export class SearchService {
         const skip = (page - 1) * limit;
 
         // Di dalam search()
+        // DI GEAR QUERY
         let gearQuery = this.gearRepo
             .createQueryBuilder('gear')
             .leftJoin('gear.images', 'images')
@@ -80,16 +81,17 @@ export class SearchService {
                 'gear.category AS gear_category',
                 'gear.rentalPricePerDay AS gear_rentalPricePerDay',
                 'gear.stock AS gear_stock',
-                'images.url AS images_url',
                 'owner.id AS owner_id',
                 'profile.storeName AS profile_storeName',
-                'owner.profilePicture AS profile_logo',     // BENAR
-                'profile.storeAddress AS profile_address',  // BENAR
+                'owner.profilePicture AS profile_logo',
+                'profile.storeAddress AS profile_address',
             ])
+            .addSelect('ARRAY_AGG(images.url) FILTER (WHERE images.url IS NOT NULL)', 'images_urls')
             .addSelect('COALESCE(AVG(reviews.rating), 0)', 'avgRating')
             .addSelect('COUNT(reviews.id)', 'reviewCount')
-            .groupBy('gear.id, images.id, owner.id, profile.id');
+            .groupBy('gear.id, owner.id, profile.id'); // HANYA INI
 
+        // DI SERVICE QUERY
         let serviceQuery = this.serviceRepo
             .createQueryBuilder('service')
             .leftJoin('service.images', 'images')
@@ -103,15 +105,15 @@ export class SearchService {
                 'service.location AS service_location',
                 'service.pricePerDay AS service_pricePerDay',
                 'service.maxGroupSize AS service_maxGroupSize',
-                'images.url AS images_url',
                 'guide.id AS guide_id',
                 'guide.fullName AS guide_fullName',
                 'guide.profilePicture AS guide_profilePicture',
                 'profile.bio AS profile_bio',
             ])
+            .addSelect('ARRAY_AGG(images.url) FILTER (WHERE images.url IS NOT NULL)', 'images_urls')
             .addSelect('COALESCE(AVG(reviews.rating), 0)', 'avgRating')
             .addSelect('COUNT(reviews.id)', 'reviewCount')
-            .groupBy('service.id, images.id, guide.id, profile.id');
+            .groupBy('service.id, guide.id, profile.id');
 
         if (query) {
             const likeQuery = `%${query}%`;
@@ -228,7 +230,7 @@ export class SearchService {
             category: row.gear_category,
             rentalPricePerDay: row.gear_rentalPricePerDay,
             stock: row.gear_stock,
-            images: row.images_url ? [{ url: row.images_url }] : [],
+            images: (row.images_urls || []).map(url => ({ url })),
             owner: {
                 id: row.owner_id,
                 storeName: row.profile_storeName,
