@@ -21,7 +21,8 @@ export class PaymentsController {
         return { 
             status: 'ok', 
             message: 'Payment notification endpoint is working',
-            timestamp: new Date().toISOString()
+            timestamp: new Date().toISOString(),
+            endpoint: '/payments/notification'
         };
     }
 
@@ -33,7 +34,13 @@ export class PaymentsController {
         transform: false,
         validateCustomDecorators: false,
     }))
-    async handleNotification(@Body() notification: any) {
+    async handleNotification(@Body() notification: any, @Req() req: any) {
+        // Log the incoming request for debugging
+        console.log('=== PAYMENT NOTIFICATION RECEIVED ===');
+        console.log('Headers:', JSON.stringify(req.headers));
+        console.log('Body:', JSON.stringify(notification));
+        console.log('=====================================');
+        
         // Accept any body to avoid validation errors from Midtrans
         return this.paymentsService.handleNotification(notification);
     }
@@ -46,5 +53,21 @@ export class PaymentsController {
     @Get('booking/:bookingId')
     async getPaymentsByBooking(@Param('bookingId') bookingId: string) {
         return this.paymentsService.getPaymentsByBookingId(bookingId);
+    }
+
+    @Public()
+    @Post('notification/simulate')
+    async simulateNotification(@Body() body: { orderId: string; status: string }) {
+        // Simulate Midtrans notification for testing
+        const notification = {
+            transaction_status: body.status || 'settlement',
+            order_id: body.orderId,
+            transaction_id: `TRX-${Date.now()}`,
+            payment_type: 'credit_card',
+            gross_amount: '100000',
+            signature_key: 'test-signature',
+        };
+        
+        return this.paymentsService.handleNotification(notification);
     }
 }

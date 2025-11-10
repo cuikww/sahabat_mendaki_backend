@@ -86,6 +86,9 @@ export class PaymentsService {
         failureRedirectUrl?: string,
     ): Promise<{ data: { redirect_url: string; token: string } }> {
         const auth = Buffer.from(this.serverKey + ':').toString('base64');
+        
+        // Get backend URL for notification
+        const backendUrl = this.configService.get('BACKEND_URL') || 'https://sahabat-mendaki-backend.vercel.app';
 
         const transaction = {
             transaction_details: {
@@ -99,6 +102,8 @@ export class PaymentsService {
                 finish: successRedirectUrl || 'https://your-frontend-url/payment/success',
                 error: failureRedirectUrl || 'https://your-frontend-url/payment/error',
             },
+            // Add notification URL for Midtrans to send payment status
+            notification_url: `${backendUrl}/payments/notification`,
         };
 
         return axios.post(

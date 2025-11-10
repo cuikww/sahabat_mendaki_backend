@@ -21,6 +21,11 @@ export class BookingsController {
         return this.bookingsService.findAll(user.id);
     }
 
+    @Get(':id/with-payment')
+    async findOneWithPayment(@Param('id') id: string) {
+        return this.bookingsService.findOneWithPayment(id);
+    }
+
     @Get(':id')
     findOne(@Param('id') id: string) {
         return this.bookingsService.findOne(id);

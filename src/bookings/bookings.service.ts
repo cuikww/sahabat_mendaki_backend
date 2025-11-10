@@ -165,4 +165,23 @@ export class BookingsService {
     async complete(id: string): Promise<Booking> {
         return this.updateStatus(id, BookingStatus.COMPLETED);
     }
+
+    async findOneWithPayment(id: string): Promise<any> {
+        const booking = await this.findOne(id);
+        
+        // Get payment details for this booking
+        try {
+            const payments = await this.paymentsService.getPaymentsByBookingId(id);
+            return {
+                booking,
+                payments,
+            };
+        } catch (error) {
+            this.logger.error(`Failed to get payments for booking ${id}`, error);
+            return {
+                booking,
+                payments: [],
+            };
+        }
+    }
 }
