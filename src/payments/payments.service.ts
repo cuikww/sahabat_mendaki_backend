@@ -1,8 +1,9 @@
-import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
 import { BookingsService } from '../bookings/bookings.service';
+import { BookingStatus } from '../bookings/entities/booking.entity';
 import axios from 'axios';
 import { createHmac } from 'crypto';
 import { Payment, PaymentStatus } from './entities/payment.entity';
@@ -20,6 +21,7 @@ export class PaymentsService {
         @InjectRepository(Payment)
         private paymentRepository: Repository<Payment>,
         private configService: ConfigService,
+        @Inject(forwardRef(() => BookingsService))
         private bookingsService: BookingsService,
     ) {
         // Initialize Midtrans configuration
@@ -155,6 +157,23 @@ export class PaymentsService {
             await this.paymentRepository.save(payment);
 
             this.logger.log(`Payment ${payment.id} updated to status ${newStatus}`);
+
+            // Update booking status based on payment status
+            if (newStatus === PaymentStatus.SETTLED) {
+                try {
+                    await this.bookingsService.updateStatus(payment.bookingId, BookingStatus.CONFIRMED);
+                    this.logger.log(`Booking ${payment.bookingId} confirmed after successful payment`);
+                } catch (error) {
+                    this.logger.error(`Failed to update booking status: ${error.message}`);
+                }
+            } else if (newStatus === PaymentStatus.EXPIRED || newStatus === PaymentStatus.FAILED || newStatus === PaymentStatus.DENIED) {
+                try {
+                    await this.bookingsService.updateStatus(payment.bookingId, BookingStatus.CANCELLED);
+                    this.logger.log(`Booking ${payment.bookingId} cancelled due to payment ${newStatus}`);
+                } catch (error) {
+                    this.logger.error(`Failed to update booking status: ${error.message}`);
+                }
+            }
 
             return { status: 'ok', message: 'Notification processed successfully' };
         } catch (error) {

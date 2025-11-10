@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Booking, BookingStatus, BookingType } from './entities/booking.entity';
@@ -6,6 +6,7 @@ import { CreateBookingDto } from './dto/create-booking.dto';
 import { User } from '../users/entities/user.entity';
 import { Service } from '../services/entities/service.entity';
 import { Gear } from '../gear/entities/gear.entity';
+import { PaymentsService } from '../payments/payments.service';
 
 @Injectable()
 export class BookingsService {
@@ -18,9 +19,11 @@ export class BookingsService {
         private serviceRepository: Repository<Service>,
         @InjectRepository(Gear)
         private gearRepository: Repository<Gear>,
+        @Inject(forwardRef(() => PaymentsService))
+        private paymentsService: PaymentsService,
     ) {}
 
-    async create(createBookingDto: CreateBookingDto, user: User): Promise<Booking> {
+    async create(createBookingDto: CreateBookingDto, user: User): Promise<any> {
         const { itemType, itemId, startDate, endDate, quantity, numberOfPeople, notes } = createBookingDto;
 
         // Calculate total amount based on item type and duration
@@ -81,7 +84,40 @@ export class BookingsService {
             }
         });
 
-        return this.bookingRepository.save(booking);
+        const savedBooking = await this.bookingRepository.save(booking);
+
+        // Create payment and get Midtrans payment URL
+        try {
+            const payment = await this.paymentsService.createPayment({
+                bookingId: savedBooking.id,
+                amount: totalAmount,
+                successRedirectUrl: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/bookings/${savedBooking.id}/success`,
+                failureRedirectUrl: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/bookings/${savedBooking.id}/failed`,
+            });
+
+            this.logger.log(`Booking ${savedBooking.id} created with payment ${payment.id}`);
+
+            // Return booking with payment details including Midtrans URL
+            return {
+                booking: savedBooking,
+                payment: {
+                    id: payment.id,
+                    amount: payment.amount,
+                    status: payment.status,
+                    paymentUrl: payment.paymentDetails?.redirect_url,
+                    token: payment.paymentDetails?.token,
+                    expiresAt: payment.expiresAt,
+                }
+            };
+        } catch (error) {
+            this.logger.error(`Failed to create payment for booking ${savedBooking.id}`, error);
+            // If payment creation fails, still return the booking but without payment URL
+            return {
+                booking: savedBooking,
+                payment: null,
+                error: 'Failed to create payment. Please contact support.',
+            };
+        }
     }
 
     async findAll(userId?: string): Promise<Booking[]> {

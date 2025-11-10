@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
 import { PaymentsService } from './payments.service';
@@ -10,7 +10,7 @@ import { BookingsModule } from '../bookings/bookings.module';
     imports: [
         TypeOrmModule.forFeature([Payment]),
         ConfigModule,
-        BookingsModule,
+        forwardRef(() => BookingsModule),
     ],
     controllers: [PaymentsController],
     providers: [PaymentsService],
