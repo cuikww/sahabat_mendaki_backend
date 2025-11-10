@@ -1,0 +1,500 @@
+{
+  "info": {
+    "name": "Sahabat Mendaki - Auth & Search",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0",
+    "description": "Collection for Authentication (customer, guide, gear owner) and Search endpoints. Import into Postman and configure the environment variable `baseUrl` (e.g. http://localhost:3000)."
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Authentication endpoints: register (customer/provider) and login.",
+      "item": [
+        {
+          "name": "Register - Customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Budi Pelanggan\",\n  \"email\": \"budi@example.com\",\n  \"password\": \"secretpass123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register/customer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register",
+                "customer"
+              ]
+            },
+            "description": "Register a new customer. Request body must match RegisterCustomerDto. Public endpoint."
+          },
+          "response": [
+            {
+              "name": "201 - Created (example)",
+              "originalRequest": {},
+              "status": "Created",
+              "code": 201,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"c0a801f4-0000-0000-0000-000000000001\",\n  \"email\": \"budi@example.com\",\n  \"fullName\": \"Budi Pelanggan\",\n  \"phoneNumber\": null,\n  \"profilePicture\": null,\n  \"role\": \"CUSTOMER\",\n  \"profile\": null,\n  \"createdAt\": \"2025-11-08T10:00:00.000Z\",\n  \"updatedAt\": \"2025-11-08T10:00:00.000Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Register - Provider (Guide or Gear Owner)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Siti Pemandu\",\n  \"email\": \"siti@example.com\",\n  \"password\": \"strongpass456\",\n  \"role\": \"GUIDE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register/provider",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register",
+                "provider"
+              ]
+            },
+            "description": "Register a provider (GUIDE or GEAR_OWNER). Body must include `role` as one of the UserRole enum values. Public endpoint."
+          },
+          "response": [
+            {
+              "name": "201 - Created (example)",
+              "status": "Created",
+              "code": 201,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"c0a801f4-0000-0000-0000-000000000002\",\n  \"email\": \"siti@example.com\",\n  \"fullName\": \"Siti Pemandu\",\n  \"phoneNumber\": null,\n  \"profilePicture\": null,\n  \"role\": \"GUIDE\",\n  \"profile\": {\n    \"id\": \"d0a801f4-0000-0000-0000-000000000010\",\n    \"bio\": null,\n    \"experience\": null,\n    \"certifications\": null,\n    \"storeName\": null,\n    \"storeAddress\": null,\n    \"createdAt\": \"2025-11-08T10:00:00.000Z\",\n    \"updatedAt\": \"2025-11-08T10:00:00.000Z\"\n  },\n  \"createdAt\": \"2025-11-08T10:05:00.000Z\",\n  \"updatedAt\": \"2025-11-08T10:05:00.000Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"siti@example.com\",\n  \"password\": \"strongpass456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Authenticate user (customer/guide/gear owner). Returns `access_token` (JWT). Public endpoint."
+          },
+          "response": [
+            {
+              "name": "200 - OK (example)",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"access_token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\"\n}"
+            },
+            {
+              "name": "401 - Unauthorized (bad credentials)",
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"message\": \"Invalid credentials\",\n  \"error\": \"Unauthorized\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Search",
+      "description": "Search for Gear and Service (public). Use query params to filter/sort/paginate.",
+      "item": [
+        {
+          "name": "Search - Gear (type=gear)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/search?type=gear&query=hiking&category=backpack&location=Lombok&minPrice=0&maxPrice=1000000&sort=rating_desc&page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                { "key": "type", "value": "gear" },
+                { "key": "query", "value": "hiking" },
+                { "key": "category", "value": "backpack" },
+                { "key": "location", "value": "Lombok" },
+                { "key": "minPrice", "value": "0" },
+                { "key": "maxPrice", "value": "1000000" },
+                { "key": "sort", "value": "rating_desc" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            },
+            "description": "Public search for gear only. Query params must follow SearchDto."
+          },
+          "response": [
+            {
+              "name": "200 - OK (example)",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": \"g-0001\",\n      \"name\": \"Backpack Pro 50L\",\n      \"description\": \"Spacious backpack for multi-day hiking.\",\n      \"category\": \"backpack\",\n      \"rentalPricePerDay\": 50000,\n      \"stock\": 5,\n      \"images\": [{ \"url\": \"https://example.com/image1.jpg\" }],\n      \"owner\": {\n        \"id\": \"u-2001\",\n        \"storeName\": \"Toko Mendaki Siti\",\n        \"logo\": null,\n        \"address\": \"Jl. Gunung No.1, Lombok\"\n      },\n      \"rating\": 4.6,\n      \"reviewCount\": 12\n    }\n  ],\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Search - Service (type=service)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/search?type=service&query=rinjani&location=Lombok&minPrice=0&maxPrice=500000&sort=newest&page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                { "key": "type", "value": "service" },
+                { "key": "query", "value": "rinjani" },
+                { "key": "location", "value": "Lombok" },
+                { "key": "minPrice", "value": "0" },
+                { "key": "maxPrice", "value": "500000" },
+                { "key": "sort", "value": "newest" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            },
+            "description": "Public search for services (guides)."
+          },
+          "response": [
+            {
+              "name": "200 - OK (example)",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": \"s-1001\",\n      \"title\": \"Guide to Rinjani Summit\",\n      \"description\": \"Experienced guide for Rinjani summit trek.\",\n      \"location\": \"Lombok\",\n      \"pricePerDay\": 350000,\n      \"maxGroupSize\": 6,\n      \"images\": [{ \"url\": \"https://example.com/guide1.jpg\" }],\n      \"guide\": {\n        \"id\": \"u-3001\",\n        \"fullName\": \"Agus Guide\",\n        \"profilePicture\": null,\n        \"bio\": \"10 years guiding experience\"\n      },\n      \"rating\": 4.9,\n      \"reviewCount\": 34\n    }\n  ],\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Search - Mixed (no type)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/search?query=hike&page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                { "key": "query", "value": "hike" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            },
+            "description": "Search both gear and services. Returns mixed array of GearResult and ServiceResult. Sorting & pagination applied across combined results in code."
+          },
+          "response": [
+            {
+              "name": "200 - OK (example)",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": \"g-0001\",\n      \"name\": \"Backpack Pro 50L\",\n      \"description\": \"Spacious backpack for multi-day hiking.\",\n      \"category\": \"backpack\",\n      \"rentalPricePerDay\": 50000,\n      \"stock\": 5,\n      \"images\": [{ \"url\": \"https://example.com/image1.jpg\" }],\n      \"owner\": {\n        \"id\": \"u-2001\",\n        \"storeName\": \"Toko Mendaki Siti\",\n        \"logo\": null,\n        \"address\": \"Jl. Gunung No.1, Lombok\"\n      },\n      \"rating\": 4.6,\n      \"reviewCount\": 12\n    },\n    {\n      \"id\": \"s-1001\",\n      \"title\": \"Guide to Rinjani Summit\",\n      \"description\": \"Experienced guide for Rinjani summit trek.\",\n      \"location\": \"Lombok\",\n      \"pricePerDay\": 350000,\n      \"maxGroupSize\": 6,\n      \"images\": [{ \"url\": \"https://example.com/guide1.jpg\" }],\n      \"guide\": {\n        \"id\": \"u-3001\",\n        \"fullName\": \"Agus Guide\",\n        \"profilePicture\": null,\n        \"bio\": \"10 years guiding experience\"\n      },\n      \"rating\": 4.9,\n      \"reviewCount\": 34\n    }\n  ],\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"total\": 2,\n    \"totalPages\": 1\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "description": "Booking endpoints: create, list, get, cancel, complete.",
+      "item": [
+        {
+          "name": "Create Booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\\n  \\\"itemType\\\": \\\"service\\\",\\n  \\\"itemId\\\": \\\"{{sampleItemId}}\\\",\\n  \\\"startDate\\\": \\\"2025-11-11\\\",\\n  \\\"endDate\\\": \\\"2025-11-12\\\",\\n  \\\"quantity\\\": 1,\\n  \\\"notes\\\": \\\"Test booking from Postman\\\"\\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201 or 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200,201]);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Response has id\", function () {",
+                  "    pm.expect(json).to.have.property('id');",
+                  "    pm.environment.set('createdBookingId', json.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Bookings (me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Response is array\", function () {",
+                  "    pm.expect(Array.isArray(json)).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Booking by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/{{createdBookingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "{{createdBookingId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Returned id matches\", function () {",
+                  "    pm.expect(json.id).to.eql(pm.environment.get('createdBookingId'));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel Booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/{{createdBookingId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "{{createdBookingId}}",
+                "cancel"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200,204]);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  pm.test(\"Status changed to CANCELLED\", function () {",
+                  "    pm.expect(json.status).to.eql('CANCELLED');",
+                  "  });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Complete Booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/{{createdBookingId}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "{{createdBookingId}}",
+                "complete"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200,204]);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  pm.test(\"Status changed to COMPLETED\", function () {",
+                  "    pm.expect(json.status).to.eql('COMPLETED');",
+                  "  });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Optional: add pre-request scripts here if you want to automatically set Authorization header using environment var 'jwt'",
+          "// Example:\n// if (pm.environment.get('jwt')) { pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + pm.environment.get('jwt') }); }"
+        ]
+      }
+    }
+  ]
+}

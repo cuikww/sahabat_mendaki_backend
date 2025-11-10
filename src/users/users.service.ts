@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from './entities/user.entity';
@@ -15,11 +15,14 @@ export class UsersService {
     private readonly profileRepository: Repository<Profile>,
   ) {}
 
+  private readonly logger = new Logger(UsersService.name);
+
   async create(
     registerDto: any,
     passwordHash: string,
   ): Promise<Omit<User, 'passwordHash'>> { // Tipe return diubah agar lebih akurat
     const { email, fullName, role } = registerDto;
+    this.logger.log(`create user: ${email} role=${role}`);
 
     const newUser = this.usersRepository.create({
       email,
@@ -45,6 +48,7 @@ export class UsersService {
   }
 
   async findOneById(id: string): Promise<User> {
+    this.logger.log(`findOneById: ${id}`);
     const user = await this.usersRepository.findOne({
       where: { id },
       relations: ['profile'],
@@ -64,6 +68,7 @@ export class UsersService {
   }
 
   async update(id: string, updateUserDto: UpdateUserDto): Promise<User> {
+    this.logger.log(`update user: ${id} payload=${JSON.stringify(updateUserDto)}`);
     const { fullName, phoneNumber, ...profileData } = updateUserDto;
     
     const user = await this.findOneById(id);
@@ -83,6 +88,7 @@ export class UsersService {
   }
 
   async remove(id: string): Promise<void> {
+    this.logger.log(`remove user: ${id}`);
     const result = await this.usersRepository.delete(id);
     if (result.affected === 0) {
       throw new NotFoundException(`User with ID "${id}" not found`);

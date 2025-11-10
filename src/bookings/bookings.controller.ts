@@ -1,0 +1,38 @@
+import { Controller, Get, Post, Body, Param, UseGuards } from '@nestjs/common';
+import { BookingsService } from './bookings.service';
+import { CreateBookingDto } from './dto/create-booking.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { GetUser } from '../common/decorators/get-user.decorator';
+import { User } from '../users/entities/user.entity';
+import { BookingStatus } from './entities/booking.entity';
+
+@Controller('bookings')
+@UseGuards(JwtAuthGuard)
+export class BookingsController {
+    constructor(private readonly bookingsService: BookingsService) {}
+
+    @Post()
+    create(@Body() createBookingDto: CreateBookingDto, @GetUser() user: User) {
+        return this.bookingsService.create(createBookingDto, user);
+    }
+
+    @Get()
+    findAll(@GetUser() user: User) {
+        return this.bookingsService.findAll(user.id);
+    }
+
+    @Get(':id')
+    findOne(@Param('id') id: string) {
+        return this.bookingsService.findOne(id);
+    }
+
+    @Post(':id/cancel')
+    cancel(@Param('id') id: string) {
+        return this.bookingsService.cancel(id);
+    }
+
+    @Post(':id/complete')
+    complete(@Param('id') id: string) {
+        return this.bookingsService.complete(id);
+    }
+}

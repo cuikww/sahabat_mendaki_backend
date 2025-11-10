@@ -1,5 +1,5 @@
 // src/search/search.service.ts
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Gear } from '../gear/entities/gear.entity';
@@ -31,7 +31,7 @@ interface ServiceRawResult {
     service_location: string;
     service_pricePerDay: number;
     service_maxGroupSize: number;
-    images_url: string | null;
+    images_urls: string[]; // changed to array to match ARRAY_AGG alias
     guide_id: string;
     guide_fullName: string;
     guide_profilePicture: string | null;
@@ -51,7 +51,10 @@ export class SearchService {
         private reviewRepo: Repository<Review>,
     ) { }
 
+    private readonly logger = new Logger(SearchService.name);
+
     async search(searchDto: SearchDto): Promise<SearchResponse> {
+        this.logger.log(`search called: ${JSON.stringify(searchDto)}`);
         const {
             query,
             type,
@@ -173,6 +176,7 @@ export class SearchService {
                 gearQuery.offset(skip).limit(limit).getRawMany<GearRawResult>(),
                 gearQuery.getCount(),
             ]);
+            this.logger.debug(`gear raw rows: ${JSON.stringify(raw)}`);
             gearResults = raw.map(row => this.mapGearResult(row));
             if (!type) total += count;
         }
@@ -182,6 +186,7 @@ export class SearchService {
                 serviceQuery.offset(skip).limit(limit).getRawMany<ServiceRawResult>(),
                 serviceQuery.getCount(),
             ]);
+            this.logger.debug(`service raw rows: ${JSON.stringify(raw)}`);
             serviceResults = raw.map(row => this.mapServiceResult(row));
             if (!type) total += count;
         }
@@ -211,6 +216,7 @@ export class SearchService {
             combined = type === 'gear' ? gearResults : serviceResults;
         }
 
+        this.logger.log(`search result count: combined=${combined.length} total=${total}`);
         return {
             data: combined,
             pagination: {
@@ -223,13 +229,18 @@ export class SearchService {
     }
 
     private mapGearResult(row: GearRawResult): GearResult {
-        return {
+        // runtime raw keys can be lowercase/snake_case depending on the DB driver
+        const anyRow: any = row as any;
+        const rawRental = anyRow.gear_rentalPricePerDay ?? anyRow.gear_rentalpriceperday ?? anyRow.gear_rental_price_per_day ?? anyRow.rentalPricePerDay ?? anyRow.rentalpriceperday ?? 0;
+        const rawStock = anyRow.gear_stock ?? anyRow.gear_stock ?? anyRow.stock ?? 0;
+        const mapped: GearResult = {
             id: row.gear_id,
             name: row.gear_name,
             description: row.gear_description,
             category: row.gear_category,
-            rentalPricePerDay: row.gear_rentalPricePerDay,
-            stock: row.gear_stock,
+            // coerce to number in case driver returns strings or different key casing
+            rentalPricePerDay: Number(rawRental) || 0,
+            stock: Number(rawStock) || 0,
             images: (row.images_urls || []).map(url => ({ url })),
             owner: {
                 id: row.owner_id,
@@ -240,17 +251,25 @@ export class SearchService {
             rating: parseFloat(row.avgRating) || 0,
             reviewCount: parseInt(row.reviewCount) || 0,
         };
+        this.logger.debug(`extracted gear raw rentalPricePerDay=${rawRental}, stock=${rawStock}`);
+        this.logger.debug(`mapped gear result: ${JSON.stringify(mapped)}`);
+        return mapped;
     }
 
     private mapServiceResult(row: ServiceRawResult): ServiceResult {
-        return {
+        // runtime raw keys can differ in casing; defensively check common variants
+        const anyRow: any = row as any;
+        const rawPrice = anyRow.service_pricePerDay ?? anyRow.service_priceperday ?? anyRow.service_price_per_day ?? anyRow.pricePerDay ?? anyRow.price_per_day ?? anyRow.service_price ?? 0;
+        const rawMaxGroup = anyRow.service_maxGroupSize ?? anyRow.service_maxgroupsize ?? anyRow.service_max_group_size ?? anyRow.maxGroupSize ?? anyRow.max_group_size ?? 0;
+        const mapped: ServiceResult = {
             id: row.service_id,
             title: row.service_title,
             description: row.service_description,
             location: row.service_location,
-            pricePerDay: row.service_pricePerDay,
-            maxGroupSize: row.service_maxGroupSize,
-            images: row.images_url ? [{ url: row.images_url }] : [],
+            // coerce to number using the extracted raw value
+            pricePerDay: Number(rawPrice) || 0,
+            maxGroupSize: Number(rawMaxGroup) || 0,
+            images: (row.images_urls || []).map(url => ({ url })),
             guide: {
                 id: row.guide_id,
                 fullName: row.guide_fullName,
@@ -260,5 +279,8 @@ export class SearchService {
             rating: parseFloat(row.avgRating) || 0,
             reviewCount: parseInt(row.reviewCount) || 0,
         };
+        this.logger.debug(`extracted service raw pricePerDay=${rawPrice}, maxGroupSize=${rawMaxGroup}`);
+        this.logger.debug(`mapped service result: ${JSON.stringify(mapped)}`);
+        return mapped;
     }
 }

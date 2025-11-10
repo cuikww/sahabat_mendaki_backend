@@ -5,6 +5,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { BookingsModule } from './bookings/bookings.module';
+import { PaymentsModule } from './payments/payments.module';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { GearModule } from './gear/gear.module';
@@ -39,15 +41,18 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard'; // Pastikan ini di-
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_DATABASE'),
         autoLoadEntities: true,
-        synchronize: true,
+        synchronize: true, // ENABLED FOR DEVELOPMENT ONLY - Turn off in production
+        logging: ['error', 'query'], // Keep useful logs for debugging
         ssl: {
           rejectUnauthorized: false,
         },
       }),
     }),
 
-    // Module lain
+    // Modules
     UsersModule,
+    BookingsModule,
+    PaymentsModule,
     AuthModule,
     GearModule,
     ServicesModule,
