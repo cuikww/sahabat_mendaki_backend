@@ -15,6 +15,7 @@ interface GearRawResult {
     gear_category: string;
     gear_rentalPricePerDay: number;
     gear_stock: number;
+    gear_variants: any; // jsonb
     images_urls: string[]; // array!
     owner_id: string;
     profile_storeName: string | null;
@@ -32,6 +33,7 @@ interface ServiceRawResult {
     service_price: number;
     service_duration: number;
     service_maxGroupSize: number;
+    service_variants: any; // jsonb
     images_urls: string[]; // changed to array to match ARRAY_AGG alias
     guide_id: string;
     guide_fullName: string;
@@ -85,6 +87,7 @@ export class SearchService {
                 'gear.category AS gear_category',
                 'gear.rentalPricePerDay AS gear_rentalPricePerDay',
                 'gear.stock AS gear_stock',
+                'gear.variants AS gear_variants',
                 'owner.id AS owner_id',
                 'profile.storeName AS profile_storeName',
                 'owner.profilePicture AS profile_logo',
@@ -110,6 +113,7 @@ export class SearchService {
                 'service.price AS service_price',
                 'service.duration AS service_duration',
                 'service.maxGroupSize AS service_maxGroupSize',
+                'service.variants AS service_variants',
                 'guide.id AS guide_id',
                 'guide.fullName AS guide_fullName',
                 'guide.profilePicture AS guide_profilePicture',
@@ -235,6 +239,8 @@ export class SearchService {
         const anyRow: any = row as any;
         const rawRental = anyRow.gear_rentalPricePerDay ?? anyRow.gear_rentalpriceperday ?? anyRow.gear_rental_price_per_day ?? anyRow.rentalPricePerDay ?? anyRow.rentalpriceperday ?? 0;
         const rawStock = anyRow.gear_stock ?? anyRow.gear_stock ?? anyRow.stock ?? 0;
+        const rawVariants = anyRow.gear_variants ?? anyRow.variants ?? null;
+        
         const mapped: GearResult = {
             id: row.gear_id,
             name: row.gear_name,
@@ -243,6 +249,7 @@ export class SearchService {
             // coerce to number in case driver returns strings or different key casing
             rentalPricePerDay: Number(rawRental) || 0,
             stock: Number(rawStock) || 0,
+            variants: rawVariants || [],
             images: (row.images_urls || []).map(url => ({ url })),
             owner: {
                 id: row.owner_id,
@@ -253,7 +260,7 @@ export class SearchService {
             rating: parseFloat(row.avgRating) || 0,
             reviewCount: parseInt(row.reviewCount) || 0,
         };
-        this.logger.debug(`extracted gear raw rentalPricePerDay=${rawRental}, stock=${rawStock}`);
+        this.logger.debug(`extracted gear raw rentalPricePerDay=${rawRental}, stock=${rawStock}, variants=${JSON.stringify(rawVariants)}`);
         this.logger.debug(`mapped gear result: ${JSON.stringify(mapped)}`);
         return mapped;
     }
@@ -264,6 +271,8 @@ export class SearchService {
         const rawPrice = anyRow.service_price ?? anyRow.service_price ?? anyRow.price ?? 0;
         const rawDuration = anyRow.service_duration ?? anyRow.service_duration ?? anyRow.duration ?? null;
         const rawMaxGroup = anyRow.service_maxGroupSize ?? anyRow.service_maxgroupsize ?? anyRow.service_max_group_size ?? anyRow.maxGroupSize ?? anyRow.max_group_size ?? 0;
+        const rawVariants = anyRow.service_variants ?? anyRow.variants ?? null;
+        
         const mapped: ServiceResult = {
             id: row.service_id,
             title: row.service_title,
@@ -273,6 +282,7 @@ export class SearchService {
             price: Number(rawPrice) || 0,
             duration: rawDuration ? Number(rawDuration) : undefined,
             maxGroupSize: Number(rawMaxGroup) || 0,
+            variants: rawVariants || [],
             images: (row.images_urls || []).map(url => ({ url })),
             guide: {
                 id: row.guide_id,
@@ -283,7 +293,7 @@ export class SearchService {
             rating: parseFloat(row.avgRating) || 0,
             reviewCount: parseInt(row.reviewCount) || 0,
         };
-        this.logger.debug(`extracted service raw price=${rawPrice}, duration=${rawDuration}, maxGroupSize=${rawMaxGroup}`);
+        this.logger.debug(`extracted service raw price=${rawPrice}, duration=${rawDuration}, maxGroupSize=${rawMaxGroup}, variants=${JSON.stringify(rawVariants)}`);
         this.logger.debug(`mapped service result: ${JSON.stringify(mapped)}`);
         return mapped;
     }

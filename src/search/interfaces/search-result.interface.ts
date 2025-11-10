@@ -7,12 +7,13 @@ export interface GearResult {
     category: string;
     rentalPricePerDay: number;
     stock: number;
+    variants: { name: string; options: string[] }[];
     images: { url: string }[];
     owner: {
         id: string;
-        storeName?: string | null;     // TAMBAH | null
-        logo?: string | null;          // TAMBAH | null
-        address?: string | null;       // TAMBAH | null
+        storeName?: string | null;
+        logo?: string | null;
+        address?: string | null;
     };
     rating: number;
     reviewCount: number;
@@ -26,12 +27,13 @@ export interface ServiceResult {
     price: number; // Harga paket fix
     duration?: number; // Durasi paket dalam hari
     maxGroupSize: number;
+    variants: { name: string; options: string[] }[];
     images: { url: string }[];
     guide: {
         id: string;
         fullName: string;
-        profilePicture?: string | null; // TAMBAH | null
-        bio?: string | null;            // TAMBAH | null
+        profilePicture?: string | null;
+        bio?: string | null;
     };
     rating: number;
     reviewCount: number;
