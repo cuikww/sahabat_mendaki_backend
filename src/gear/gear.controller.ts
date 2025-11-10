@@ -18,6 +18,7 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { UserRole } from '../common/enums/user-role.enum';
 import { GetUser } from '../common/decorators/get-user.decorator';
 import { User } from '../users/entities/user.entity';
+import { Public } from 'src/auth/decorators/public.decorator';
 
 @Controller('gear')
 export class GearController {
@@ -30,18 +31,19 @@ export class GearController {
     return this.gearService.create(createGearDto, user);
   }
 
+  @Public()
   @Get()
   findAll() {
     return this.gearService.findAll();
   }
-  kk
+  
   @Get('my-gear')
   @Roles(UserRole.GEAR_OWNER)
   @UseGuards(JwtAuthGuard, RolesGuard)
   findMyGear(@GetUser() user: User) {
     return this.gearService.findAllByOwner(user);
   }
-
+  @Public()
   @Get(':id')
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.gearService.findOne(id);
