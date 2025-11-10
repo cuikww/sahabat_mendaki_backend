@@ -27,10 +27,13 @@ export class Service {
   location: string; // e.g., "Gunung Rinjani", "Lombok"
 
   @Column('float')
-  pricePerDay: number;
+  price: number; // Harga paket fix (bukan per hari, bukan per orang)
+
+  @Column('int', { nullable: true })
+  duration: number; // Durasi paket dalam hari (e.g., 3 untuk 3D2N)
 
   @Column('int')
-  maxGroupSize: number;
+  maxGroupSize: number; // Maksimal jumlah orang dalam satu grup
 
   @Column()
   guideId: string; // Kolom untuk mempercepat pengecekan kepemilikan

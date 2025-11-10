@@ -24,12 +24,18 @@ export class CreateServiceDto {
 
   @IsNumber()
   @Min(0)
-  pricePerDay: number;
+  price: number; // Harga paket fix (bukan per hari)
 
   @IsNumber()
   @IsInt()
   @Min(1)
-  maxGroupSize: number;
+  @IsOptional()
+  duration?: number; // Durasi paket dalam hari (e.g., 3 untuk paket 3D2N)
+
+  @IsNumber()
+  @IsInt()
+  @Min(1)
+  maxGroupSize: number; // Maksimal jumlah orang dalam grup
 
   @IsArray()
   @IsUrl({}, { each: true }) // Memastikan setiap item di array adalah URL

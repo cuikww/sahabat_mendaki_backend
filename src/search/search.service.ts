@@ -29,7 +29,8 @@ interface ServiceRawResult {
     service_title: string;
     service_description: string;
     service_location: string;
-    service_pricePerDay: number;
+    service_price: number;
+    service_duration: number;
     service_maxGroupSize: number;
     images_urls: string[]; // changed to array to match ARRAY_AGG alias
     guide_id: string;
@@ -106,7 +107,8 @@ export class SearchService {
                 'service.title AS service_title',
                 'service.description AS service_description',
                 'service.location AS service_location',
-                'service.pricePerDay AS service_pricePerDay',
+                'service.price AS service_price',
+                'service.duration AS service_duration',
                 'service.maxGroupSize AS service_maxGroupSize',
                 'guide.id AS guide_id',
                 'guide.fullName AS guide_fullName',
@@ -137,22 +139,22 @@ export class SearchService {
 
         if (minPrice !== undefined) {
             gearQuery = gearQuery.andWhere('gear.rentalPricePerDay >= :minPrice', { minPrice });
-            serviceQuery = serviceQuery.andWhere('service.pricePerDay >= :minPrice', { minPrice });
+            serviceQuery = serviceQuery.andWhere('service.price >= :minPrice', { minPrice });
         }
 
         if (maxPrice !== undefined) {
             gearQuery = gearQuery.andWhere('gear.rentalPricePerDay <= :maxPrice', { maxPrice });
-            serviceQuery = serviceQuery.andWhere('service.pricePerDay <= :maxPrice', { maxPrice });
+            serviceQuery = serviceQuery.andWhere('service.price <= :maxPrice', { maxPrice });
         }
 
         switch (sort) {
             case 'price_asc':
                 gearQuery = gearQuery.orderBy('gear.rentalPricePerDay', 'ASC');
-                serviceQuery = serviceQuery.orderBy('service.pricePerDay', 'ASC');
+                serviceQuery = serviceQuery.orderBy('service.price', 'ASC');
                 break;
             case 'price_desc':
                 gearQuery = gearQuery.orderBy('gear.rentalPricePerDay', 'DESC');
-                serviceQuery = serviceQuery.orderBy('service.pricePerDay', 'DESC');
+                serviceQuery = serviceQuery.orderBy('service.price', 'DESC');
                 break;
             case 'rating_desc':
                 gearQuery = gearQuery.addOrderBy('avgRating', 'DESC');
@@ -196,13 +198,13 @@ export class SearchService {
             combined = [...gearResults, ...serviceResults]
                 .sort((a, b) => {
                     if (sort === 'price_asc') {
-                        const aPrice = 'rentalPricePerDay' in a ? a.rentalPricePerDay : a.pricePerDay;;
-                        const bPrice = 'rentalPricePerDay' in b ? b.rentalPricePerDay : b.pricePerDay;
+                        const aPrice = 'rentalPricePerDay' in a ? a.rentalPricePerDay : a.price;
+                        const bPrice = 'rentalPricePerDay' in b ? b.rentalPricePerDay : b.price;
                         return aPrice - bPrice;
                     }
                     if (sort === 'price_desc') {
-                        const aPrice = 'rentalPricePerDay' in a ? a.rentalPricePerDay : a.pricePerDay;;
-                        const bPrice = 'rentalPricePerDay' in b ? b.rentalPricePerDay : b.pricePerDay;
+                        const aPrice = 'rentalPricePerDay' in a ? a.rentalPricePerDay : a.price;
+                        const bPrice = 'rentalPricePerDay' in b ? b.rentalPricePerDay : b.price;
                         return bPrice - aPrice;
                     }
                     if (sort === 'rating_desc') {
@@ -259,7 +261,8 @@ export class SearchService {
     private mapServiceResult(row: ServiceRawResult): ServiceResult {
         // runtime raw keys can differ in casing; defensively check common variants
         const anyRow: any = row as any;
-        const rawPrice = anyRow.service_pricePerDay ?? anyRow.service_priceperday ?? anyRow.service_price_per_day ?? anyRow.pricePerDay ?? anyRow.price_per_day ?? anyRow.service_price ?? 0;
+        const rawPrice = anyRow.service_price ?? anyRow.service_price ?? anyRow.price ?? 0;
+        const rawDuration = anyRow.service_duration ?? anyRow.service_duration ?? anyRow.duration ?? null;
         const rawMaxGroup = anyRow.service_maxGroupSize ?? anyRow.service_maxgroupsize ?? anyRow.service_max_group_size ?? anyRow.maxGroupSize ?? anyRow.max_group_size ?? 0;
         const mapped: ServiceResult = {
             id: row.service_id,
@@ -267,7 +270,8 @@ export class SearchService {
             description: row.service_description,
             location: row.service_location,
             // coerce to number using the extracted raw value
-            pricePerDay: Number(rawPrice) || 0,
+            price: Number(rawPrice) || 0,
+            duration: rawDuration ? Number(rawDuration) : undefined,
             maxGroupSize: Number(rawMaxGroup) || 0,
             images: (row.images_urls || []).map(url => ({ url })),
             guide: {
@@ -279,7 +283,7 @@ export class SearchService {
             rating: parseFloat(row.avgRating) || 0,
             reviewCount: parseInt(row.reviewCount) || 0,
         };
-        this.logger.debug(`extracted service raw pricePerDay=${rawPrice}, maxGroupSize=${rawMaxGroup}`);
+        this.logger.debug(`extracted service raw price=${rawPrice}, duration=${rawDuration}, maxGroupSize=${rawMaxGroup}`);
         this.logger.debug(`mapped service result: ${JSON.stringify(mapped)}`);
         return mapped;
     }

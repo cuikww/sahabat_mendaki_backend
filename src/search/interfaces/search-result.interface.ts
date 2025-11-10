@@ -23,7 +23,8 @@ export interface ServiceResult {
     title: string;
     description: string;
     location: string;
-    pricePerDay: number;
+    price: number; // Harga paket fix
+    duration?: number; // Durasi paket dalam hari
     maxGroupSize: number;
     images: { url: string }[];
     guide: {

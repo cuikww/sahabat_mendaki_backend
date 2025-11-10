@@ -43,10 +43,19 @@ export class BookingsService {
             if (!item) {
                 throw new NotFoundException('Service not found');
             }
-            totalAmount = item.pricePerDay * days;
+            
+            // Service: harga paket fix (tidak dikalikan hari atau jumlah orang)
+            totalAmount = item.price;
 
+            // Validasi jumlah orang tidak melebihi maksimal grup
             if (item.maxGroupSize && numberOfPeople && numberOfPeople > item.maxGroupSize) {
-                throw new BadRequestException(`Maximum group size is ${item.maxGroupSize}`);
+                throw new BadRequestException(`Maximum group size is ${item.maxGroupSize} people`);
+            }
+
+            // Validasi durasi booking sesuai dengan durasi paket (jika ada)
+            if (item.duration && days !== item.duration) {
+                this.logger.warn(`Booking duration (${days} days) differs from package duration (${item.duration} days)`);
+                // Bisa throw error atau warning saja, tergantung business logic
             }
         } else {
             item = await this.gearRepository.findOne({ where: { id: itemId }});
@@ -54,6 +63,7 @@ export class BookingsService {
                 throw new NotFoundException('Gear not found');
             }
             
+            // Gear: harga per hari dikali durasi dikali quantity
             if (quantity > item.stock) {
                 throw new BadRequestException(`Only ${item.stock} items available`);
             }
@@ -65,6 +75,28 @@ export class BookingsService {
             ? (item as Service).title 
             : (item as Gear).name;
 
+        // Build booking details based on item type
+        const bookingDetails: any = {
+            itemName,
+            durationDays: days,
+        };
+
+        if (itemType === BookingType.SERVICE) {
+            // Service: paket fix dengan harga total
+            const service = item as Service;
+            bookingDetails.packagePrice = service.price;
+            bookingDetails.packageDuration = service.duration;
+            bookingDetails.maxGroupSize = service.maxGroupSize;
+            bookingDetails.numberOfPeople = numberOfPeople || 1;
+            bookingDetails.priceBreakdown = `Package price: Rp ${service.price.toLocaleString('id-ID')} for up to ${service.maxGroupSize} people`;
+        } else {
+            // Gear: harga per hari dikali durasi dikali quantity
+            const gear = item as Gear;
+            bookingDetails.pricePerDay = gear.rentalPricePerDay;
+            bookingDetails.quantity = quantity;
+            bookingDetails.priceBreakdown = `Rp ${gear.rentalPricePerDay.toLocaleString('id-ID')}/day × ${days} days × ${quantity} items = Rp ${totalAmount.toLocaleString('id-ID')}`;
+        }
+
         const booking = this.bookingRepository.create({
             userId: user.id,
             user,
@@ -72,16 +104,12 @@ export class BookingsService {
             itemId,
             startDate,
             endDate,
-            quantity,
+            quantity: itemType === BookingType.GEAR ? quantity : 1, // Service always quantity 1 (paket)
             numberOfPeople,
             totalAmount,
             notes,
             status: BookingStatus.PENDING,
-            bookingDetails: {
-                durationDays: days,
-                pricePerDay: totalAmount / days,
-                itemName,
-            }
+            bookingDetails,
         });
 
         const savedBooking = await this.bookingRepository.save(booking);
