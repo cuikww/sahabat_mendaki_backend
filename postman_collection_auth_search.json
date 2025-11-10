@@ -22,7 +22,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Budi Pelanggan\",\n  \"email\": \"budi@example.com\",\n  \"password\": \"secretpass123\"\n}",
+              "raw": "{\n  \"fullName\": \"Budi Pelanggan\",\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -52,6 +52,33 @@
                 { "key": "Content-Type", "value": "application/json" }
               ],
               "body": "{\n  \"id\": \"c0a801f4-0000-0000-0000-000000000001\",\n  \"email\": \"budi@example.com\",\n  \"fullName\": \"Budi Pelanggan\",\n  \"phoneNumber\": null,\n  \"profilePicture\": null,\n  \"role\": \"CUSTOMER\",\n  \"profile\": null,\n  \"createdAt\": \"2025-11-08T10:00:00.000Z\",\n  \"updatedAt\": \"2025-11-08T10:00:00.000Z\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const json = pm.response.json();",
+                  "    ",
+                  "    pm.test('Response has user id', function () {",
+                  "        pm.expect(json).to.have.property('id');",
+                  "    });",
+                  "    ",
+                  "    // Auto-save user ID",
+                  "    if (json.id) {",
+                  "        pm.environment.set('userId', json.id);",
+                  "        console.log('✓ User ID saved:', json.id);",
+                  "    }",
+                  "}"
+                ]
+              }
             }
           ]
         },
@@ -111,7 +138,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"siti@example.com\",\n  \"password\": \"strongpass456\"\n}",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -148,6 +175,33 @@
                 { "key": "Content-Type", "value": "application/json" }
               ],
               "body": "{\n  \"statusCode\": 401,\n  \"message\": \"Invalid credentials\",\n  \"error\": \"Unauthorized\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    ",
+                  "    pm.test('Response has access_token', function () {",
+                  "        pm.expect(json).to.have.property('access_token');",
+                  "    });",
+                  "    ",
+                  "    // Auto-save token to environment",
+                  "    if (json.access_token) {",
+                  "        pm.environment.set('authToken', json.access_token);",
+                  "        console.log('✓ Auth token saved to environment');",
+                  "    }",
+                  "}"
+                ]
+              }
             }
           ]
         }
@@ -289,7 +343,12 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\\n  \\\"itemType\\\": \\\"service\\\",\\n  \\\"itemId\\\": \\\"{{sampleItemId}}\\\",\\n  \\\"startDate\\\": \\\"2025-11-11\\\",\\n  \\\"endDate\\\": \\\"2025-11-12\\\",\\n  \\\"quantity\\\": 1,\\n  \\\"notes\\\": \\\"Test booking from Postman\\\"\\n}"
+              "raw": "{\n  \"itemType\": \"gear\",\n  \"itemId\": \"{{sampleGearId}}\",\n  \"startDate\": \"2025-12-01\",\n  \"endDate\": \"2025-12-03\",\n  \"quantity\": 2,\n  \"notes\": \"Test booking from Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{baseUrl}}/bookings",
@@ -299,22 +358,69 @@
               "path": [
                 "bookings"
               ]
-            }
+            },
+            "description": "Create a new booking. Returns booking details with payment URL for Midtrans. Requires authentication."
           },
-          "response": [],
+          "response": [
+            {
+              "name": "201 - Created with Payment URL",
+              "status": "Created",
+              "code": 201,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"booking\": {\n    \"id\": \"b77c85fd-4005-4b91-a10d-7e07f00e7535\",\n    \"userId\": \"d75a2765-e110-40e4-9d7d-a6b30a1a12a0\",\n    \"itemType\": \"gear\",\n    \"itemId\": \"0bbc4523-87ff-462c-aec7-8417aa706858\",\n    \"totalAmount\": 80000,\n    \"startDate\": \"2025-12-01T00:00:00.000Z\",\n    \"endDate\": \"2025-12-03T00:00:00.000Z\",\n    \"quantity\": 2,\n    \"numberOfPeople\": null,\n    \"status\": \"PENDING\",\n    \"bookingDetails\": {\n      \"durationDays\": 2,\n      \"pricePerDay\": 40000,\n      \"itemName\": \"Trekking Pole\"\n    },\n    \"notes\": \"Test booking from Postman\",\n    \"createdAt\": \"2025-11-10T04:31:47.387Z\",\n    \"updatedAt\": \"2025-11-10T04:31:47.387Z\",\n    \"cancelledAt\": null,\n    \"completedAt\": null\n  },\n  \"payment\": {\n    \"id\": \"4a6477c9-37e5-40b1-8ee0-84e3949445ce\",\n    \"amount\": 80000,\n    \"status\": \"PENDING\",\n    \"paymentUrl\": \"https://app.sandbox.midtrans.com/snap/v4/redirection/bdbaa5ed-d3e2-4520-b52a-22f255539c1f\",\n    \"token\": \"bdbaa5ed-d3e2-4520-b52a-22f255539c1f\",\n    \"expiresAt\": \"2025-11-11T04:31:49.611Z\"\n  }\n}"
+            }
+          ],
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test(\"Status code is 201 or 200\", function () {",
+                  "pm.test('Status code is 201 or 200', function () {",
                   "    pm.expect(pm.response.code).to.be.oneOf([200,201]);",
                   "});",
-                  "const json = pm.response.json();",
-                  "pm.test(\"Response has id\", function () {",
-                  "    pm.expect(json).to.have.property('id');",
-                  "    pm.environment.set('createdBookingId', json.id);",
-                  "});"
+                  "",
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "    const json = pm.response.json();",
+                  "    ",
+                  "    pm.test('Response has booking', function () {",
+                  "        pm.expect(json).to.have.property('booking');",
+                  "        pm.expect(json.booking).to.have.property('id');",
+                  "    });",
+                  "    ",
+                  "    pm.test('Response has payment with URL', function () {",
+                  "        pm.expect(json).to.have.property('payment');",
+                  "        pm.expect(json.payment).to.have.property('paymentUrl');",
+                  "    });",
+                  "    ",
+                  "    // Auto-save booking ID",
+                  "    if (json.booking && json.booking.id) {",
+                  "        pm.environment.set('createdBookingId', json.booking.id);",
+                  "        console.log('✓ Booking ID saved:', json.booking.id);",
+                  "    }",
+                  "    ",
+                  "    // Auto-save payment details",
+                  "    if (json.payment) {",
+                  "        if (json.payment.id) {",
+                  "            pm.environment.set('paymentId', json.payment.id);",
+                  "            console.log('✓ Payment ID saved:', json.payment.id);",
+                  "        }",
+                  "        if (json.payment.paymentUrl) {",
+                  "            pm.environment.set('paymentUrl', json.payment.paymentUrl);",
+                  "            console.log('✓ Payment URL saved');",
+                  "            console.log('  Open this URL to pay:', json.payment.paymentUrl);",
+                  "        }",
+                  "    }",
+                  "    ",
+                  "    // Try to extract midtransOrderId from payment details",
+                  "    const payment = json.payment;",
+                  "    if (payment && payment.id) {",
+                  "        // We'll need to get the full payment details to get midtransOrderId",
+                  "        // For now, we can try to extract from the response if available",
+                  "        console.log('💡 To simulate payment, use GET /payments/' + payment.id + ' to get midtransOrderId');",
+                  "    }",
+                  "}"
                 ],
                 "type": "text/javascript"
               }
@@ -339,8 +445,20 @@
               "path": [
                 "bookings"
               ]
-            }
+            },
+            "description": "Get all bookings for the authenticated user."
           },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "[\n  {\n    \"id\": \"b77c85fd-4005-4b91-a10d-7e07f00e7535\",\n    \"userId\": \"d75a2765-e110-40e4-9d7d-a6b30a1a12a0\",\n    \"user\": {\n      \"id\": \"d75a2765-e110-40e4-9d7d-a6b30a1a12a0\",\n      \"email\": \"budi@example.com\",\n      \"fullName\": \"Budi Pelanggan\",\n      \"role\": \"CUSTOMER\"\n    },\n    \"itemType\": \"gear\",\n    \"itemId\": \"0bbc4523-87ff-462c-aec7-8417aa706858\",\n    \"totalAmount\": \"80000.00\",\n    \"startDate\": \"2025-12-01\",\n    \"endDate\": \"2025-12-03\",\n    \"quantity\": 2,\n    \"status\": \"CONFIRMED\",\n    \"bookingDetails\": {\n      \"itemName\": \"Trekking Pole\",\n      \"pricePerDay\": 40000,\n      \"durationDays\": 2\n    },\n    \"notes\": \"Test booking from Postman\",\n    \"createdAt\": \"2025-11-10T04:31:47.387Z\",\n    \"updatedAt\": \"2025-11-10T04:35:20.123Z\"\n  }\n]"
+            }
+          ],
           "event": [
             {
               "listen": "test",
@@ -378,8 +496,20 @@
                 "bookings",
                 "{{createdBookingId}}"
               ]
-            }
+            },
+            "description": "Get booking details by ID."
           },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"b77c85fd-4005-4b91-a10d-7e07f00e7535\",\n  \"userId\": \"d75a2765-e110-40e4-9d7d-a6b30a1a12a0\",\n  \"user\": {\n    \"id\": \"d75a2765-e110-40e4-9d7d-a6b30a1a12a0\",\n    \"email\": \"budi@example.com\",\n    \"fullName\": \"Budi Pelanggan\"\n  },\n  \"itemType\": \"gear\",\n  \"itemId\": \"0bbc4523-87ff-462c-aec7-8417aa706858\",\n  \"totalAmount\": \"80000.00\",\n  \"startDate\": \"2025-12-01\",\n  \"endDate\": \"2025-12-03\",\n  \"quantity\": 2,\n  \"status\": \"CONFIRMED\",\n  \"bookingDetails\": {\n    \"itemName\": \"Trekking Pole\",\n    \"pricePerDay\": 40000,\n    \"durationDays\": 2\n  },\n  \"notes\": \"Test booking from Postman\",\n  \"createdAt\": \"2025-11-10T04:31:47.387Z\",\n  \"updatedAt\": \"2025-11-10T04:35:20.123Z\"\n}"
+            }
+          ],
           "event": [
             {
               "listen": "test",
@@ -395,6 +525,41 @@
                 ],
                 "type": "text/javascript"
               }
+            }
+          ]
+        },
+        {
+          "name": "Get Booking with Payment Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/{{createdBookingId}}/with-payment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "{{createdBookingId}}",
+                "with-payment"
+              ]
+            },
+            "description": "Get booking details with all associated payment records."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"booking\": {\n    \"id\": \"b77c85fd-4005-4b91-a10d-7e07f00e7535\",\n    \"userId\": \"d75a2765-e110-40e4-9d7d-a6b30a1a12a0\",\n    \"itemType\": \"gear\",\n    \"itemId\": \"0bbc4523-87ff-462c-aec7-8417aa706858\",\n    \"totalAmount\": \"80000.00\",\n    \"status\": \"CONFIRMED\",\n    \"createdAt\": \"2025-11-10T04:31:47.387Z\"\n  },\n  \"payments\": [\n    {\n      \"id\": \"4a6477c9-37e5-40b1-8ee0-84e3949445ce\",\n      \"bookingId\": \"b77c85fd-4005-4b91-a10d-7e07f00e7535\",\n      \"amount\": \"80000.00\",\n      \"currency\": \"IDR\",\n      \"status\": \"SETTLED\",\n      \"midtransOrderId\": \"ORDER-1731217909611-abc\",\n      \"midtransTransactionId\": \"TRX-1731218120456\",\n      \"paymentMethod\": \"credit_card\",\n      \"paymentDetails\": {\n        \"redirect_url\": \"https://app.sandbox.midtrans.com/snap/v4/redirection/bdbaa5ed-d3e2-4520-b52a-22f255539c1f\",\n        \"token\": \"bdbaa5ed-d3e2-4520-b52a-22f255539c1f\",\n        \"transaction_status\": \"settlement\",\n        \"payment_type\": \"credit_card\"\n      },\n      \"createdAt\": \"2025-11-10T04:31:49.611Z\",\n      \"updatedAt\": \"2025-11-10T04:35:20.123Z\"\n    }\n  ]\n}"
             }
           ]
         },
@@ -483,6 +648,271 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Payments",
+      "description": "Payment endpoints: get payment details, simulate notifications, test endpoint.",
+      "item": [
+        {
+          "name": "Get Payment by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments/{{paymentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "{{paymentId}}"
+              ]
+            },
+            "description": "Get payment details by payment ID."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"4a6477c9-37e5-40b1-8ee0-84e3949445ce\",\n  \"bookingId\": \"b77c85fd-4005-4b91-a10d-7e07f00e7535\",\n  \"amount\": \"80000.00\",\n  \"currency\": \"IDR\",\n  \"status\": \"SETTLED\",\n  \"midtransOrderId\": \"ORDER-1731217909611-abc\",\n  \"midtransTransactionId\": \"TRX-1731218120456\",\n  \"paymentMethod\": \"credit_card\",\n  \"paymentDetails\": {\n    \"redirect_url\": \"https://app.sandbox.midtrans.com/snap/v4/redirection/bdbaa5ed-d3e2-4520-b52a-22f255539c1f\",\n    \"token\": \"bdbaa5ed-d3e2-4520-b52a-22f255539c1f\",\n    \"transaction_status\": \"settlement\",\n    \"payment_type\": \"credit_card\",\n    \"notification_received_at\": \"2025-11-10T04:35:20.123Z\"\n  },\n  \"createdAt\": \"2025-11-10T04:31:49.611Z\",\n  \"updatedAt\": \"2025-11-10T04:35:20.123Z\",\n  \"expiresAt\": \"2025-11-11T04:31:49.611Z\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    ",
+                  "    pm.test('Response has payment details', function () {",
+                  "        pm.expect(json).to.have.property('id');",
+                  "        pm.expect(json).to.have.property('midtransOrderId');",
+                  "    });",
+                  "    ",
+                  "    // Auto-save midtransOrderId for simulation",
+                  "    if (json.midtransOrderId) {",
+                  "        pm.environment.set('midtransOrderId', json.midtransOrderId);",
+                  "        console.log('✓ Midtrans Order ID saved:', json.midtransOrderId);",
+                  "        console.log('💡 Use this Order ID to simulate payment notification');",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Payments by Booking ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments/booking/{{createdBookingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "booking",
+                "{{createdBookingId}}"
+              ]
+            },
+            "description": "Get all payments for a specific booking."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "[\n  {\n    \"id\": \"4a6477c9-37e5-40b1-8ee0-84e3949445ce\",\n    \"bookingId\": \"b77c85fd-4005-4b91-a10d-7e07f00e7535\",\n    \"amount\": \"80000.00\",\n    \"currency\": \"IDR\",\n    \"status\": \"SETTLED\",\n    \"midtransOrderId\": \"ORDER-1731217909611-abc\",\n    \"paymentMethod\": \"credit_card\",\n    \"createdAt\": \"2025-11-10T04:31:49.611Z\",\n    \"updatedAt\": \"2025-11-10T04:35:20.123Z\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Test Notification Endpoint",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/payments/notification/test",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "notification",
+                "test"
+              ]
+            },
+            "description": "Test if payment notification endpoint is accessible. Public endpoint."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"status\": \"ok\",\n  \"message\": \"Payment notification endpoint is working\",\n  \"timestamp\": \"2025-11-10T04:30:00.000Z\",\n  \"endpoint\": \"/payments/notification\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Simulate Payment Notification - Success",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{midtransOrderId}}\",\n  \"status\": \"settlement\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/payments/notification/simulate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "notification",
+                "simulate"
+              ]
+            },
+            "description": "Simulate a successful payment notification from Midtrans. Use this for testing when Midtrans notification is not received. Public endpoint."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"status\": \"ok\",\n  \"message\": \"Notification processed successfully\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Simulate Payment Notification - Failed",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{midtransOrderId}}\",\n  \"status\": \"expire\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/payments/notification/simulate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "notification",
+                "simulate"
+              ]
+            },
+            "description": "Simulate a failed/expired payment notification. Status options: settlement, pending, deny, expire, cancel. Public endpoint."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"status\": \"ok\",\n  \"message\": \"Notification processed successfully\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Payment Notification (Midtrans Webhook)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"transaction_status\": \"settlement\",\n  \"order_id\": \"ORDER-1731217909611-abc\",\n  \"transaction_id\": \"TRX-1731218120456\",\n  \"payment_type\": \"credit_card\",\n  \"gross_amount\": \"80000.00\",\n  \"signature_key\": \"abc123...\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/payments/notification",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "notification"
+              ]
+            },
+            "description": "Webhook endpoint for Midtrans payment notifications. This is called automatically by Midtrans after payment. Public endpoint."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"status\": \"ok\",\n  \"message\": \"Notification processed successfully\"\n}"
+            }
+          ]
+        }
+      ]
     }
   ],
   "event": [
@@ -491,8 +921,28 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "// Optional: add pre-request scripts here if you want to automatically set Authorization header using environment var 'jwt'",
-          "// Example:\n// if (pm.environment.get('jwt')) { pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + pm.environment.get('jwt') }); }"
+          "// Auto-set Authorization header if authToken exists",
+          "const token = pm.environment.get('authToken');",
+          "if (token && pm.request.headers) {",
+          "    pm.request.headers.upsert({",
+          "        key: 'Authorization',",
+          "        value: 'Bearer ' + token",
+          "    });",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Global test script - runs after every request",
+          "if (pm.response.code >= 200 && pm.response.code < 300) {",
+          "    pm.test('Status code is successful', function () {",
+          "        pm.response.to.be.success;",
+          "    });",
+          "}"
         ]
       }
     }
