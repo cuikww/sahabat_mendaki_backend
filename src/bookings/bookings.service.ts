@@ -58,6 +58,10 @@ export class BookingsService {
         }
 
         // Create booking with correct references
+        const itemName = itemType === BookingType.SERVICE 
+            ? (item as Service).title 
+            : (item as Gear).name;
+
         const booking = this.bookingRepository.create({
             userId: user.id,
             user,
@@ -70,10 +74,10 @@ export class BookingsService {
             totalAmount,
             notes,
             status: BookingStatus.PENDING,
-            ...(itemType === BookingType.SERVICE ? { service: item } : { gear: item }),
             bookingDetails: {
                 durationDays: days,
                 pricePerDay: totalAmount / days,
+                itemName,
             }
         });
 
@@ -83,8 +87,6 @@ export class BookingsService {
     async findAll(userId?: string): Promise<Booking[]> {
         const query = this.bookingRepository.createQueryBuilder('booking')
             .leftJoinAndSelect('booking.user', 'user')
-            .leftJoinAndSelect('booking.service', 'service')
-            .leftJoinAndSelect('booking.gear', 'gear')
             .orderBy('booking.createdAt', 'DESC');
 
         if (userId) {
@@ -97,7 +99,7 @@ export class BookingsService {
     async findOne(id: string): Promise<Booking> {
         const booking = await this.bookingRepository.findOne({ 
             where: { id },
-            relations: ['user', 'service', 'gear']
+            relations: ['user']
         });
 
         if (!booking) {

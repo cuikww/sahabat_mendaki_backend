@@ -112,39 +112,56 @@ export class PaymentsService {
         );
     }
 
-    async handleNotification(notification: PaymentNotificationDto): Promise<Payment> {
-        this.logger.log(`Received payment notification for order ${notification.order_id}`);
+    async handleNotification(notification: PaymentNotificationDto): Promise<any> {
+        try {
+            this.logger.log(`Received payment notification: ${JSON.stringify(notification)}`);
 
-        // // Verify the notification signature
-        // this.verifyNotificationSignature(notification);
+            // Validate required fields
+            if (!notification.order_id) {
+                this.logger.error('Missing order_id in notification');
+                throw new BadRequestException('Missing order_id');
+            }
 
-        // Find the payment
-        const payment = await this.paymentRepository.findOne({ 
-            where: { midtransOrderId: notification.order_id }
-        });
+            // // Verify the notification signature
+            // this.verifyNotificationSignature(notification);
 
-        if (!payment) {
-            throw new NotFoundException(`Payment not found for order ${notification.order_id}`);
+            // Find the payment
+            const payment = await this.paymentRepository.findOne({ 
+                where: { midtransOrderId: notification.order_id }
+            });
+
+            if (!payment) {
+                this.logger.warn(`Payment not found for order ${notification.order_id}`);
+                // Return success to prevent Midtrans from retrying
+                return { status: 'ok', message: 'Payment not found but acknowledged' };
+            }
+
+            // Map Midtrans status to our PaymentStatus
+            const newStatus = this.mapMidtransStatus(notification.transaction_status || 'pending');
+
+            // Update payment details
+            payment.status = newStatus;
+            payment.midtransTransactionId = notification.transaction_id || '';
+            payment.paymentMethod = notification.payment_type || '';
+            payment.paymentDetails = {
+                ...payment.paymentDetails,
+                transaction_status: notification.transaction_status,
+                payment_type: notification.payment_type,
+                transaction_id: notification.transaction_id,
+                notification_received_at: new Date().toISOString(),
+            };
+
+            // Save the updated payment
+            await this.paymentRepository.save(payment);
+
+            this.logger.log(`Payment ${payment.id} updated to status ${newStatus}`);
+
+            return { status: 'ok', message: 'Notification processed successfully' };
+        } catch (error) {
+            this.logger.error(`Error processing notification: ${error.message}`, error.stack);
+            // Return success to prevent Midtrans from retrying on our errors
+            return { status: 'error', message: error.message };
         }
-
-        // Map Midtrans status to our PaymentStatus
-        const newStatus = this.mapMidtransStatus(notification.transaction_status);
-
-        // Update payment details
-        payment.status = newStatus;
-        payment.midtransTransactionId = notification.transaction_id;
-        payment.paymentMethod = notification.payment_type;
-        payment.paymentDetails = {
-            ...payment.paymentDetails,
-            transaction_status: notification.transaction_status,
-            payment_type: notification.payment_type,
-            transaction_id: notification.transaction_id,
-        };
-
-        // Save the updated payment
-        await this.paymentRepository.save(payment);
-
-        return payment;
     }
 
     private verifyNotificationSignature(notification: PaymentNotificationDto): void {

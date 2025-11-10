@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Get, Param, UseGuards, Req, BadRequestException } from '@nestjs/common';
+import { Controller, Post, Body, Get, Param, UseGuards, Req, BadRequestException, UsePipes, ValidationPipe } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { PaymentNotificationDto } from './dto/payment-notification.dto';
@@ -16,8 +16,25 @@ export class PaymentsController {
     }
 
     @Public()
+    @Get('notification/test')
+    async testNotification() {
+        return { 
+            status: 'ok', 
+            message: 'Payment notification endpoint is working',
+            timestamp: new Date().toISOString()
+        };
+    }
+
+    @Public()
     @Post('notification')
-    async handleNotification(@Body() notification: PaymentNotificationDto) {
+    @UsePipes(new ValidationPipe({ 
+        whitelist: false, // Don't strip extra properties from Midtrans
+        forbidNonWhitelisted: false,
+        transform: false,
+        validateCustomDecorators: false,
+    }))
+    async handleNotification(@Body() notification: any) {
+        // Accept any body to avoid validation errors from Midtrans
         return this.paymentsService.handleNotification(notification);
     }
 
