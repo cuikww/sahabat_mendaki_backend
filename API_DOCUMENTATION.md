@@ -17,7 +17,10 @@
 - **`insert_sample_data_with_variants.sql`** - SQL query untuk insert sample data
 - **`SQL_MIGRATION_GUIDE.md`** - Panduan lengkap SQL migration
 
-### 4. API Testing
+### 4. Gear & Service Management
+- **`GEAR_SERVICE_MANAGEMENT_API.md`** - Dokumentasi lengkap API management Gear dan Service
+
+### 5. API Testing
 - **`API_DOCUMENTATION.md`** - File ini, overview dokumentasi API
 
 ## 🚀 Quick Start
@@ -69,7 +72,27 @@ Jika menggunakan VS Code dengan REST Client extension:
 - `GET /search?type=service` - Search services
 - `GET /search` - Search both (mixed)
 
-#### 3. Bookings (Authenticated)
+#### 3. Gear Management (Authenticated - GEAR_OWNER)
+- `POST /gear` - Create gear
+- `GET /gear/my-gear` - List my gear
+- `GET /gear/:id` - Get gear details (Public)
+- `PATCH /gear/:id` - Update gear
+- `DELETE /gear/:id` - Delete gear
+- `POST /gear/:id/images` - Upload images
+- `DELETE /gear/:gearId/images/:imageId` - Delete image
+- `GET /gear/:id/statistics` - Get gear statistics
+
+#### 4. Service Management (Authenticated - GUIDE)
+- `POST /services` - Create service
+- `GET /services/my-services` - List my services
+- `GET /services/:id` - Get service details (Public)
+- `PATCH /services/:id` - Update service
+- `DELETE /services/:id` - Delete service
+- `POST /services/:id/images` - Upload images
+- `DELETE /services/:serviceId/images/:imageId` - Delete image
+- `GET /services/:id/statistics` - Get service statistics
+
+#### 5. Bookings (Authenticated)
 - `POST /bookings` - Create booking + auto-create payment
 - `GET /bookings` - List my bookings
 - `GET /bookings/:id` - Get booking details
@@ -77,7 +100,7 @@ Jika menggunakan VS Code dengan REST Client extension:
 - `POST /bookings/:id/cancel` - Cancel booking
 - `POST /bookings/:id/complete` - Complete booking
 
-#### 4. Payments (Mixed)
+#### 6. Payments (Mixed)
 - `GET /payments/:id` - Get payment details (Auth)
 - `GET /payments/booking/:bookingId` - Get payments by booking (Auth)
 - `GET /payments/notification/test` - Test notification endpoint (Public)

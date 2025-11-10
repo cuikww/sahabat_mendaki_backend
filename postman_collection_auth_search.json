@@ -913,6 +913,350 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Gear Management",
+      "description": "Gear management endpoints for GEAR_OWNER role. Create, update, delete gear and manage images.",
+      "item": [
+        {
+          "name": "Create Gear",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sepatu Gunung Waterproof\",\n  \"description\": \"Sepatu gunung waterproof dengan sol anti-slip, cocok untuk medan berbatu\",\n  \"category\": \"footwear\",\n  \"brand\": \"Eiger\",\n  \"rentalPricePerDay\": 40000,\n  \"stock\": 15,\n  \"variants\": [\n    {\n      \"name\": \"Size\",\n      \"options\": [\"39\", \"40\", \"41\", \"42\", \"43\", \"44\", \"45\"]\n    },\n    {\n      \"name\": \"Warna\",\n      \"options\": [\"Hitam\", \"Coklat\", \"Abu-abu\"]\n    }\n  ],\n  \"images\": [\n    \"https://example.com/sepatu1.jpg\",\n    \"https://example.com/sepatu2.jpg\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/gear",
+              "host": ["{{baseUrl}}"],
+              "path": ["gear"]
+            },
+            "description": "Create new gear. Requires GEAR_OWNER role."
+          },
+          "response": [
+            {
+              "name": "201 - Created",
+              "status": "Created",
+              "code": 201,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"uuid-gear-id\",\n  \"name\": \"Sepatu Gunung Waterproof\",\n  \"description\": \"Sepatu gunung waterproof dengan sol anti-slip\",\n  \"category\": \"footwear\",\n  \"brand\": \"Eiger\",\n  \"rentalPricePerDay\": 40000,\n  \"stock\": 15,\n  \"ownerId\": \"uuid-owner-id\",\n  \"variants\": [\n    {\n      \"name\": \"Size\",\n      \"options\": [\"39\", \"40\", \"41\", \"42\", \"43\", \"44\", \"45\"]\n    }\n  ],\n  \"images\": [\n    {\n      \"id\": \"uuid-image-1\",\n      \"url\": \"https://example.com/sepatu1.jpg\"\n    }\n  ],\n  \"createdAt\": \"2025-11-10T10:00:00.000Z\",\n  \"updatedAt\": \"2025-11-10T10:00:00.000Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get My Gear",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gear/my-gear",
+              "host": ["{{baseUrl}}"],
+              "path": ["gear", "my-gear"]
+            },
+            "description": "Get all gear owned by authenticated user. Requires GEAR_OWNER role."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "[\n  {\n    \"id\": \"uuid-gear-id\",\n    \"name\": \"Sepatu Gunung Waterproof\",\n    \"category\": \"footwear\",\n    \"rentalPricePerDay\": 40000,\n    \"stock\": 15,\n    \"variants\": [...],\n    \"images\": [...]\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Get Gear by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/gear/{{sampleGearId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["gear", "{{sampleGearId}}"]
+            },
+            "description": "Get gear details by ID. Public endpoint."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"uuid-gear-id\",\n  \"name\": \"Sepatu Gunung Waterproof\",\n  \"description\": \"Sepatu gunung waterproof dengan sol anti-slip\",\n  \"category\": \"footwear\",\n  \"rentalPricePerDay\": 40000,\n  \"stock\": 15,\n  \"variants\": [...],\n  \"owner\": {\n    \"id\": \"uuid-owner-id\",\n    \"fullName\": \"Dedi Gear Owner\",\n    \"profile\": {\n      \"storeName\": \"Dedi Outdoor Gear\"\n    }\n  },\n  \"images\": [...],\n  \"reviews\": [...]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Gear",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sepatu Gunung Waterproof Premium\",\n  \"rentalPricePerDay\": 45000,\n  \"stock\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/gear/{{sampleGearId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["gear", "{{sampleGearId}}"]
+            },
+            "description": "Update gear. Must be owner. Requires GEAR_OWNER role."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"uuid-gear-id\",\n  \"name\": \"Sepatu Gunung Waterproof Premium\",\n  \"rentalPricePerDay\": 45000,\n  \"stock\": 20,\n  \"updatedAt\": \"2025-11-10T11:00:00.000Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete Gear",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gear/{{sampleGearId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["gear", "{{sampleGearId}}"]
+            },
+            "description": "Delete gear. Must be owner. Cannot delete if there are active bookings. Requires GEAR_OWNER role."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"message\": \"Gear deleted successfully\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Service Management",
+      "description": "Service management endpoints for GUIDE role. Create, update, delete services and manage images.",
+      "item": [
+        {
+          "name": "Create Service",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Paket Rinjani Summit 3D2N\",\n  \"description\": \"Paket pendakian Rinjani 3 hari 2 malam menuju puncak, termasuk danau Segara Anak\",\n  \"location\": \"Gunung Rinjani, Lombok\",\n  \"price\": 2500000,\n  \"duration\": 3,\n  \"maxGroupSize\": 8,\n  \"variants\": [\n    {\n      \"name\": \"Jalur\",\n      \"options\": [\"Sembalun\", \"Senaru\"]\n    },\n    {\n      \"name\": \"Paket\",\n      \"options\": [\"Basic\", \"Standard\", \"Premium\"]\n    }\n  ],\n  \"images\": [\n    \"https://example.com/rinjani1.jpg\",\n    \"https://example.com/rinjani2.jpg\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/services",
+              "host": ["{{baseUrl}}"],
+              "path": ["services"]
+            },
+            "description": "Create new service/guide package. Requires GUIDE role."
+          },
+          "response": [
+            {
+              "name": "201 - Created",
+              "status": "Created",
+              "code": 201,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"uuid-service-id\",\n  \"title\": \"Paket Rinjani Summit 3D2N\",\n  \"description\": \"Paket pendakian Rinjani 3 hari 2 malam...\",\n  \"location\": \"Gunung Rinjani, Lombok\",\n  \"price\": 2500000,\n  \"duration\": 3,\n  \"maxGroupSize\": 8,\n  \"guideId\": \"uuid-guide-id\",\n  \"variants\": [...],\n  \"images\": [...],\n  \"createdAt\": \"2025-11-10T10:00:00.000Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get My Services",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/services/my-services",
+              "host": ["{{baseUrl}}"],
+              "path": ["services", "my-services"]
+            },
+            "description": "Get all services owned by authenticated guide. Requires GUIDE role."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "[\n  {\n    \"id\": \"uuid-service-id\",\n    \"title\": \"Paket Rinjani Summit 3D2N\",\n    \"location\": \"Gunung Rinjani, Lombok\",\n    \"price\": 2500000,\n    \"duration\": 3,\n    \"maxGroupSize\": 8,\n    \"variants\": [...],\n    \"images\": [...]\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Get Service by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/services/{{sampleServiceId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["services", "{{sampleServiceId}}"]
+            },
+            "description": "Get service details by ID. Public endpoint."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"uuid-service-id\",\n  \"title\": \"Paket Rinjani Summit 3D2N\",\n  \"description\": \"Paket pendakian Rinjani 3 hari 2 malam\",\n  \"location\": \"Gunung Rinjani, Lombok\",\n  \"price\": 2500000,\n  \"duration\": 3,\n  \"maxGroupSize\": 8,\n  \"variants\": [...],\n  \"guide\": {\n    \"id\": \"uuid-guide-id\",\n    \"fullName\": \"Agus Pratama\",\n    \"profile\": {\n      \"bio\": \"Guide berpengalaman 10 tahun\"\n    }\n  },\n  \"images\": [...],\n  \"reviews\": [...]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Service",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Paket Rinjani Summit 3D2N - Updated\",\n  \"price\": 2800000,\n  \"maxGroupSize\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/services/{{sampleServiceId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["services", "{{sampleServiceId}}"]
+            },
+            "description": "Update service. Must be owner. Requires GUIDE role."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"uuid-service-id\",\n  \"title\": \"Paket Rinjani Summit 3D2N - Updated\",\n  \"price\": 2800000,\n  \"maxGroupSize\": 10,\n  \"updatedAt\": \"2025-11-10T11:00:00.000Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete Service",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/services/{{sampleServiceId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["services", "{{sampleServiceId}}"]
+            },
+            "description": "Delete service. Must be owner. Cannot delete if there are active bookings. Requires GUIDE role."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"message\": \"Service deleted successfully\"\n}"
+            }
+          ]
+        }
+      ]
     }
   ],
   "event": [
