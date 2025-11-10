@@ -6,8 +6,20 @@ import {
   IsInt,
   IsUrl,
   IsArray,
-  IsOptional
+  IsOptional,
+  ValidateNested
 } from 'class-validator';
+import { Type } from 'class-transformer';
+
+export class VariantDto {
+  @IsString()
+  @IsNotEmpty()
+  name: string; // e.g., "Paket", "Layanan Tambahan"
+
+  @IsArray()
+  @IsString({ each: true })
+  options: string[]; // e.g., ["Basic", "Premium"]
+}
 
 export class CreateServiceDto {
   @IsString()
@@ -38,7 +50,13 @@ export class CreateServiceDto {
   maxGroupSize: number; // Maksimal jumlah orang dalam grup
 
   @IsArray()
-  @IsUrl({}, { each: true }) // Memastikan setiap item di array adalah URL
+  @ValidateNested({ each: true })
+  @Type(() => VariantDto)
+  @IsOptional()
+  variants?: VariantDto[]; // e.g., [{ name: "Paket", options: ["Basic", "Premium"] }]
+
+  @IsArray()
+  @IsUrl({}, { each: true })
   @IsOptional()
   images?: string[]; // Array of image URLs
 }

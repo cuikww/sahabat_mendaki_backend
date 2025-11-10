@@ -35,6 +35,9 @@ export class Service {
   @Column('int')
   maxGroupSize: number; // Maksimal jumlah orang dalam satu grup
 
+  @Column('jsonb', { nullable: true })
+  variants: { name: string; options: string[] }[]; // e.g., [{ name: 'Paket', options: ['Basic', 'Premium'] }]
+
   @Column()
   guideId: string; // Kolom untuk mempercepat pengecekan kepemilikan
 

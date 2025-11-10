@@ -35,6 +35,9 @@ export class Gear {
   @Column('int', { default: 1 })
   stock: number;
 
+  @Column('jsonb', { nullable: true })
+  variants: { name: string; options: string[] }[]; // e.g., [{ name: 'Size', options: ['40', '41', '42'] }]
+
   @Column()
   ownerId: string; // Kolom ini mempercepat pengecekan kepemilikan
 

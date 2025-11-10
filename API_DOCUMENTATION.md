@@ -11,7 +11,13 @@
 - **`PAYMENT_FLOW.md`** - Dokumentasi lengkap payment flow dengan Midtrans
 - **`test-payment-notification.http`** - HTTP file untuk testing payment endpoints
 
-### 3. API Testing
+### 3. Variants System
+- **`VARIANTS_GUIDE.md`** - Panduan lengkap sistem variants untuk Gear dan Service
+- **`update_variants.sql`** - SQL query untuk update existing data
+- **`insert_sample_data_with_variants.sql`** - SQL query untuk insert sample data
+- **`SQL_MIGRATION_GUIDE.md`** - Panduan lengkap SQL migration
+
+### 4. API Testing
 - **`API_DOCUMENTATION.md`** - File ini, overview dokumentasi API
 
 ## 🚀 Quick Start

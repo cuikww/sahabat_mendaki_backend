@@ -6,7 +6,19 @@ import {
   IsOptional,
   IsArray,
   IsUrl,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
+
+export class VariantDto {
+  @IsString()
+  @IsNotEmpty()
+  name: string; // e.g., "Size", "Kapasitas", "Ukuran"
+
+  @IsArray()
+  @IsString({ each: true })
+  options: string[]; // e.g., ["40", "41", "42", "43", "44"]
+}
 
 export class CreateGearDto {
   @IsString()
@@ -33,6 +45,12 @@ export class CreateGearDto {
   @Min(1)
   @IsOptional()
   stock?: number;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => VariantDto)
+  @IsOptional()
+  variants?: VariantDto[]; // e.g., [{ name: "Size", options: ["40", "41", "42"] }]
 
   @IsArray()
   @IsUrl({}, { each: true })

@@ -24,7 +24,7 @@ export class BookingsService {
     ) {}
 
     async create(createBookingDto: CreateBookingDto, user: User): Promise<any> {
-        const { itemType, itemId, startDate, endDate, quantity, numberOfPeople, notes } = createBookingDto;
+        const { itemType, itemId, startDate, endDate, quantity, numberOfPeople, notes, items, selectedVariants } = createBookingDto;
 
         // Calculate total amount based on item type and duration
         let totalAmount = 0;
@@ -55,7 +55,11 @@ export class BookingsService {
             // Validasi durasi booking sesuai dengan durasi paket (jika ada)
             if (item.duration && days !== item.duration) {
                 this.logger.warn(`Booking duration (${days} days) differs from package duration (${item.duration} days)`);
-                // Bisa throw error atau warning saja, tergantung business logic
+            }
+
+            // Validasi selected variants untuk service
+            if (selectedVariants && selectedVariants.length > 0) {
+                this.validateVariants(item.variants, selectedVariants);
             }
         } else {
             item = await this.gearRepository.findOne({ where: { id: itemId }});
@@ -68,6 +72,21 @@ export class BookingsService {
                 throw new BadRequestException(`Only ${item.stock} items available`);
             }
             totalAmount = item.rentalPricePerDay * days * quantity;
+
+            // Validasi items array untuk gear dengan quantity > 1
+            if (items && items.length > 0) {
+                if (items.length !== quantity) {
+                    throw new BadRequestException(`Items array length (${items.length}) must match quantity (${quantity})`);
+                }
+
+                // Validasi setiap item memiliki variants yang valid
+                const gear = item as Gear;
+                items.forEach((bookingItem, index) => {
+                    if (bookingItem.selectedVariants && bookingItem.selectedVariants.length > 0) {
+                        this.validateVariants(gear.variants, bookingItem.selectedVariants, `Item ${index + 1}`);
+                    }
+                });
+            }
         }
 
         // Create booking with correct references
@@ -89,12 +108,25 @@ export class BookingsService {
             bookingDetails.maxGroupSize = service.maxGroupSize;
             bookingDetails.numberOfPeople = numberOfPeople || 1;
             bookingDetails.priceBreakdown = `Package price: Rp ${service.price.toLocaleString('id-ID')} for up to ${service.maxGroupSize} people`;
+            
+            // Simpan selected variants untuk service
+            if (selectedVariants && selectedVariants.length > 0) {
+                bookingDetails.selectedVariants = selectedVariants;
+            }
         } else {
             // Gear: harga per hari dikali durasi dikali quantity
             const gear = item as Gear;
             bookingDetails.pricePerDay = gear.rentalPricePerDay;
             bookingDetails.quantity = quantity;
             bookingDetails.priceBreakdown = `Rp ${gear.rentalPricePerDay.toLocaleString('id-ID')}/day × ${days} days × ${quantity} items = Rp ${totalAmount.toLocaleString('id-ID')}`;
+            
+            // Simpan selected variants untuk setiap item gear
+            if (items && items.length > 0) {
+                bookingDetails.items = items.map((bookingItem, index) => ({
+                    itemNumber: index + 1,
+                    selectedVariants: bookingItem.selectedVariants || [],
+                }));
+            }
         }
 
         const booking = this.bookingRepository.create({
@@ -192,6 +224,36 @@ export class BookingsService {
 
     async complete(id: string): Promise<Booking> {
         return this.updateStatus(id, BookingStatus.COMPLETED);
+    }
+
+    private validateVariants(
+        availableVariants: { name: string; options: string[] }[] | null | undefined,
+        selectedVariants: { variantName: string; selectedOption: string }[],
+        itemLabel: string = 'Item'
+    ): void {
+        if (!availableVariants || availableVariants.length === 0) {
+            if (selectedVariants.length > 0) {
+                throw new BadRequestException(`${itemLabel} does not have variants`);
+            }
+            return;
+        }
+
+        // Validasi setiap selected variant
+        selectedVariants.forEach(selected => {
+            const variant = availableVariants.find(v => v.name === selected.variantName);
+            
+            if (!variant) {
+                throw new BadRequestException(
+                    `${itemLabel}: Variant "${selected.variantName}" not found. Available variants: ${availableVariants.map(v => v.name).join(', ')}`
+                );
+            }
+
+            if (!variant.options.includes(selected.selectedOption)) {
+                throw new BadRequestException(
+                    `${itemLabel}: Option "${selected.selectedOption}" not available for variant "${selected.variantName}". Available options: ${variant.options.join(', ')}`
+                );
+            }
+        });
     }
 
     async findOneWithPayment(id: string): Promise<any> {
