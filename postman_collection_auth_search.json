@@ -427,6 +427,1301 @@
             }
           ]
         },
+{
+  "info": {
+    "name": "Sahabat Mendaki - Auth & Search",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0",
+    "description": "Collection for Authentication (customer, guide, gear owner) and Search endpoints. Import into Postman and configure the environment variable `baseUrl` (e.g. http://localhost:3000)."
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Authentication endpoints: register (customer/provider) and login.",
+      "item": [
+        {
+          "name": "Register - Customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Budi Pelanggan\",\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register/customer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register",
+                "customer"
+              ]
+            },
+            "description": "Register a new customer. Request body must match RegisterCustomerDto. Public endpoint."
+          },
+          "response": [
+            {
+              "name": "201 - Created (example)",
+              "originalRequest": {},
+              "status": "Created",
+              "code": 201,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"c0a801f4-0000-0000-0000-000000000001\",\n  \"email\": \"budi@example.com\",\n  \"fullName\": \"Budi Pelanggan\",\n  \"phoneNumber\": null,\n  \"profilePicture\": null,\n  \"role\": \"CUSTOMER\",\n  \"profile\": null,\n  \"createdAt\": \"2025-11-08T10:00:00.000Z\",\n  \"updatedAt\": \"2025-11-08T10:00:00.000Z\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const json = pm.response.json();",
+                  "    ",
+                  "    pm.test('Response has user id', function () {",
+                  "        pm.expect(json).to.have.property('id');",
+                  "    });",
+                  "    ",
+                  "    // Auto-save user ID",
+                  "    if (json.id) {",
+                  "        pm.environment.set('userId', json.id);",
+                  "        console.log('✓ User ID saved:', json.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register - Provider (Guide or Gear Owner)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Siti Pemandu\",\n  \"email\": \"siti@example.com\",\n  \"password\": \"strongpass456\",\n  \"role\": \"GUIDE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register/provider",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register",
+                "provider"
+              ]
+            },
+            "description": "Register a provider (GUIDE or GEAR_OWNER). Body must include `role` as one of the UserRole enum values. Public endpoint."
+          },
+          "response": [
+            {
+              "name": "201 - Created (example)",
+              "status": "Created",
+              "code": 201,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"c0a801f4-0000-0000-0000-000000000002\",\n  \"email\": \"siti@example.com\",\n  \"fullName\": \"Siti Pemandu\",\n  \"phoneNumber\": null,\n  \"profilePicture\": null,\n  \"role\": \"GUIDE\",\n  \"profile\": {\n    \"id\": \"d0a801f4-0000-0000-0000-000000000010\",\n    \"bio\": null,\n    \"experience\": null,\n    \"certifications\": null,\n    \"storeName\": null,\n    \"storeAddress\": null,\n    \"createdAt\": \"2025-11-08T10:00:00.000Z\",\n    \"updatedAt\": \"2025-11-08T10:00:00.000Z\"\n  },\n  \"createdAt\": \"2025-11-08T10:05:00.000Z\",\n  \"updatedAt\": \"2025-11-08T10:05:00.000Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Authenticate user (customer/guide/gear owner). Returns `access_token` (JWT). Public endpoint."
+          },
+          "response": [
+            {
+              "name": "200 - OK (example)",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"access_token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\"\n}"
+            },
+            {
+              "name": "401 - Unauthorized (bad credentials)",
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"statusCode\": 401,\n  \"message\": \"Invalid credentials\",\n  \"error\": \"Unauthorized\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    ",
+                  "    pm.test('Response has access_token', function () {",
+                  "        pm.expect(json).to.have.property('access_token');",
+                  "    });",
+                  "    ",
+                  "    // Auto-save token to environment",
+                  "    if (json.access_token) {",
+                  "        pm.environment.set('authToken', json.access_token);",
+                  "        console.log('✓ Auth token saved to environment');",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Search",
+      "description": "Search for Gear and Service (public). Use query params to filter/sort/paginate.",
+      "item": [
+        {
+          "name": "Search - Gear (type=gear)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/search?type=gear&query=hiking&category=backpack&location=Lombok&minPrice=0&maxPrice=1000000&sort=rating_desc&page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                { "key": "type", "value": "gear" },
+                { "key": "query", "value": "hiking" },
+                { "key": "category", "value": "backpack" },
+                { "key": "location", "value": "Lombok" },
+                { "key": "minPrice", "value": "0" },
+                { "key": "maxPrice", "value": "1000000" },
+                { "key": "sort", "value": "rating_desc" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            },
+            "description": "Public search for gear only. Query params must follow SearchDto."
+          },
+          "response": [
+            {
+              "name": "200 - OK (example)",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": \"g-0001\",\n      \"name\": \"Backpack Pro 50L\",\n      \"description\": \"Spacious backpack for multi-day hiking.\",\n      \"category\": \"backpack\",\n      \"rentalPricePerDay\": 50000,\n      \"stock\": 5,\n      \"variants\": [\n        {\n          \"name\": \"Kapasitas\",\n          \"options\": [\"50L\", \"60L\", \"70L\"]\n        },\n        {\n          \"name\": \"Warna\",\n          \"options\": [\"Hitam\", \"Abu-abu\", \"Hijau Army\"]\n        }\n      ],\n      \"images\": [{ \"url\": \"https://example.com/image1.jpg\" }],\n      \"owner\": {\n        \"id\": \"u-2001\",\n        \"storeName\": \"Toko Mendaki Siti\",\n        \"logo\": null,\n        \"address\": \"Jl. Gunung No.1, Lombok\"\n      },\n      \"rating\": 4.6,\n      \"reviewCount\": 12\n    }\n  ],\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Search - Service (type=service)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/search?type=service&query=rinjani&location=Lombok&minPrice=0&maxPrice=500000&sort=newest&page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                { "key": "type", "value": "service" },
+                { "key": "query", "value": "rinjani" },
+                { "key": "location", "value": "Lombok" },
+                { "key": "minPrice", "value": "0" },
+                { "key": "maxPrice", "value": "500000" },
+                { "key": "sort", "value": "newest" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            },
+            "description": "Public search for services (guides)."
+          },
+          "response": [
+            {
+              "name": "200 - OK (example)",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": \"s-1001\",\n      \"title\": \"Paket Rinjani Summit 3D2N\",\n      \"description\": \"Paket pendakian Rinjani 3 hari 2 malam menuju puncak\",\n      \"location\": \"Gunung Rinjani, Lombok\",\n      \"price\": 2500000,\n      \"duration\": 3,\n      \"maxGroupSize\": 8,\n      \"variants\": [\n        {\n          \"name\": \"Jalur\",\n          \"options\": [\"Sembalun\", \"Senaru\"]\n        },\n        {\n          \"name\": \"Paket\",\n          \"options\": [\"Basic\", \"Standard\", \"Premium\"]\n        }\n      ],\n      \"images\": [{ \"url\": \"https://example.com/guide1.jpg\" }],\n      \"guide\": {\n        \"id\": \"u-3001\",\n        \"fullName\": \"Agus Pratama\",\n        \"profilePicture\": null,\n        \"bio\": \"10 years guiding experience\"\n      },\n      \"rating\": 4.9,\n      \"reviewCount\": 34\n    }\n  ],\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Search - Mixed (no type)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/search?query=hike&page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                { "key": "query", "value": "hike" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            },
+            "description": "Search both gear and services. Returns mixed array of GearResult and ServiceResult. Sorting & pagination applied across combined results in code."
+          },
+          "response": [
+            {
+              "name": "200 - OK (example)",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": \"g-0001\",\n      \"name\": \"Backpack Pro 50L\",\n      \"description\": \"Spacious backpack for multi-day hiking.\",\n      \"category\": \"backpack\",\n      \"rentalPricePerDay\": 50000,\n      \"stock\": 5,\n      \"images\": [{ \"url\": \"https://example.com/image1.jpg\" }],\n      \"owner\": {\n        \"id\": \"u-2001\",\n        \"storeName\": \"Toko Mendaki Siti\",\n        \"logo\": null,\n        \"address\": \"Jl. Gunung No.1, Lombok\"\n      },\n      \"rating\": 4.6,\n      \"reviewCount\": 12\n    },\n    {\n      \"id\": \"s-1001\",\n      \"title\": \"Guide to Rinjani Summit\",\n      \"description\": \"Experienced guide for Rinjani summit trek.\",\n      \"location\": \"Lombok\",\n      \"pricePerDay\": 350000,\n      \"maxGroupSize\": 6,\n      \"images\": [{ \"url\": \"https://example.com/guide1.jpg\" }],\n      \"guide\": {\n        \"id\": \"u-3001\",\n        \"fullName\": \"Agus Guide\",\n        \"profilePicture\": null,\n        \"bio\": \"10 years guiding experience\"\n      },\n      \"rating\": 4.9,\n      \"reviewCount\": 34\n    }\n  ],\n  \"pagination\": {\n    \"page\": 1,\n    \"limit\": 10,\n    \"total\": 2,\n    \"totalPages\": 1\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "description": "Booking endpoints: create, list, get, cancel, complete.",
+      "item": [
+        {
+          "name": "Create Booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemType\": \"gear\",\n  \"itemId\": \"{{sampleGearId}}\",\n  \"startDate\": \"2025-12-01\",\n  \"endDate\": \"2025-12-03\",\n  \"quantity\": 2,\n  \"notes\": \"Test booking from Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            },
+            "description": "Create a new booking. Returns booking details with payment URL for Midtrans. Requires authentication."
+          },
+          "response": [
+            {
+              "name": "201 - Created with Payment URL",
+              "status": "Created",
+              "code": 201,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"booking\": {\n    \"id\": \"b77c85fd-4005-4b91-a10d-7e07f00e7535\",\n    \"userId\": \"d75a2765-e110-40e4-9d7d-a6b30a1a12a0\",\n    \"itemType\": \"gear\",\n    \"itemId\": \"0bbc4523-87ff-462c-aec7-8417aa706858\",\n    \"totalAmount\": 80000,\n    \"startDate\": \"2025-12-01T00:00:00.000Z\",\n    \"endDate\": \"2025-12-03T00:00:00.000Z\",\n    \"quantity\": 2,\n    \"numberOfPeople\": null,\n    \"status\": \"PENDING\",\n    \"bookingDetails\": {\n      \"durationDays\": 2,\n      \"pricePerDay\": 40000,\n      \"itemName\": \"Trekking Pole\"\n    },\n    \"notes\": \"Test booking from Postman\",\n    \"createdAt\": \"2025-11-10T04:31:47.387Z\",\n    \"updatedAt\": \"2025-11-10T04:31:47.387Z\",\n    \"cancelledAt\": null,\n    \"completedAt\": null\n  },\n  \"payment\": {\n    \"id\": \"4a6477c9-37e5-40b1-8ee0-84e3949445ce\",\n    \"amount\": 80000,\n    \"status\": \"PENDING\",\n    \"paymentUrl\": \"https://app.sandbox.midtrans.com/snap/v4/redirection/bdbaa5ed-d3e2-4520-b52a-22f255539c1f\",\n    \"token\": \"bdbaa5ed-d3e2-4520-b52a-22f255539c1f\",\n    \"expiresAt\": \"2025-11-11T04:31:49.611Z\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 201 or 200', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200,201]);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "    const json = pm.response.json();",
+                  "    ",
+                  "    pm.test('Response has booking', function () {",
+                  "        pm.expect(json).to.have.property('booking');",
+                  "        pm.expect(json.booking).to.have.property('id');",
+                  "    });",
+                  "    ",
+                  "    pm.test('Response has payment with URL', function () {",
+                  "        pm.expect(json).to.have.property('payment');",
+                  "        pm.expect(json.payment).to.have.property('paymentUrl');",
+                  "    });",
+                  "    ",
+                  "    // Auto-save booking ID",
+                  "    if (json.booking && json.booking.id) {",
+                  "        pm.environment.set('createdBookingId', json.booking.id);",
+                  "        console.log('✓ Booking ID saved:', json.booking.id);",
+                  "    }",
+                  "    ",
+                  "    // Auto-save payment details",
+                  "    if (json.payment) {",
+                  "        if (json.payment.id) {",
+                  "            pm.environment.set('paymentId', json.payment.id);",
+                  "            console.log('✓ Payment ID saved:', json.payment.id);",
+                  "        }",
+                  "        if (json.payment.paymentUrl) {",
+                  "            pm.environment.set('paymentUrl', json.payment.paymentUrl);",
+                  "            console.log('✓ Payment URL saved');",
+                  "            console.log('  Open this URL to pay:', json.payment.paymentUrl);",
+                  "        }",
+                  "    }",
+                  "    ",
+                  "    // Try to extract midtransOrderId from payment details",
+                  "    const payment = json.payment;",
+                  "    if (payment && payment.id) {",
+                  "        // We'll need to get the full payment details to get midtransOrderId",
+                  "        // For now, we can try to extract from the response if available",
+                  "        console.log('💡 To simulate payment, use GET /payments/' + payment.id + ' to get midtransOrderId');",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Bookings (me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings"
+              ]
+            },
+            "description": "Get all bookings for the authenticated user."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "[\n  {\n    \"id\": \"b77c85fd-4005-4b91-a10d-7e07f00e7535\",\n    \"userId\": \"d75a2765-e110-40e4-9d7d-a6b30a1a12a0\",\n    \"user\": {\n      \"id\": \"d75a2765-e110-40e4-9d7d-a6b30a1a12a0\",\n      \"email\": \"budi@example.com\",\n      \"fullName\": \"Budi Pelanggan\",\n      \"role\": \"CUSTOMER\"\n    },\n    \"itemType\": \"gear\",\n    \"itemId\": \"0bbc4523-87ff-462c-aec7-8417aa706858\",\n    \"totalAmount\": \"80000.00\",\n    \"startDate\": \"2025-12-01\",\n    \"endDate\": \"2025-12-03\",\n    \"quantity\": 2,\n    \"status\": \"CONFIRMED\",\n    \"bookingDetails\": {\n      \"itemName\": \"Trekking Pole\",\n      \"pricePerDay\": 40000,\n      \"durationDays\": 2\n    },\n    \"notes\": \"Test booking from Postman\",\n    \"createdAt\": \"2025-11-10T04:31:47.387Z\",\n    \"updatedAt\": \"2025-11-10T04:35:20.123Z\"\n  }\n]"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Response is array\", function () {",
+                  "    pm.expect(Array.isArray(json)).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Booking by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/{{createdBookingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "{{createdBookingId}}"
+              ]
+            },
+            "description": "Get booking details by ID."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"b77c85fd-4005-4b91-a10d-7e07f00e7535\",\n  \"userId\": \"d75a2765-e110-40e4-9d7d-a6b30a1a12a0\",\n  \"user\": {\n    \"id\": \"d75a2765-e110-40e4-9d7d-a6b30a1a12a0\",\n    \"email\": \"budi@example.com\",\n    \"fullName\": \"Budi Pelanggan\"\n  },\n  \"itemType\": \"gear\",\n  \"itemId\": \"0bbc4523-87ff-462c-aec7-8417aa706858\",\n  \"totalAmount\": \"80000.00\",\n  \"startDate\": \"2025-12-01\",\n  \"endDate\": \"2025-12-03\",\n  \"quantity\": 2,\n  \"status\": \"CONFIRMED\",\n  \"bookingDetails\": {\n    \"itemName\": \"Trekking Pole\",\n    \"pricePerDay\": 40000,\n    \"durationDays\": 2\n  },\n  \"notes\": \"Test booking from Postman\",\n  \"createdAt\": \"2025-11-10T04:31:47.387Z\",\n  \"updatedAt\": \"2025-11-10T04:35:20.123Z\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Returned id matches\", function () {",
+                  "    pm.expect(json.id).to.eql(pm.environment.get('createdBookingId'));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Booking with Payment Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/{{createdBookingId}}/with-payment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "{{createdBookingId}}",
+                "with-payment"
+              ]
+            },
+            "description": "Get booking details with all associated payment records."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"booking\": {\n    \"id\": \"b77c85fd-4005-4b91-a10d-7e07f00e7535\",\n    \"userId\": \"d75a2765-e110-40e4-9d7d-a6b30a1a12a0\",\n    \"itemType\": \"gear\",\n    \"itemId\": \"0bbc4523-87ff-462c-aec7-8417aa706858\",\n    \"totalAmount\": \"80000.00\",\n    \"status\": \"CONFIRMED\",\n    \"createdAt\": \"2025-11-10T04:31:47.387Z\"\n  },\n  \"payments\": [\n    {\n      \"id\": \"4a6477c9-37e5-40b1-8ee0-84e3949445ce\",\n      \"bookingId\": \"b77c85fd-4005-4b91-a10d-7e07f00e7535\",\n      \"amount\": \"80000.00\",\n      \"currency\": \"IDR\",\n      \"status\": \"SETTLED\",\n      \"midtransOrderId\": \"ORDER-1731217909611-abc\",\n      \"midtransTransactionId\": \"TRX-1731218120456\",\n      \"paymentMethod\": \"credit_card\",\n      \"paymentDetails\": {\n        \"redirect_url\": \"https://app.sandbox.midtrans.com/snap/v4/redirection/bdbaa5ed-d3e2-4520-b52a-22f255539c1f\",\n        \"token\": \"bdbaa5ed-d3e2-4520-b52a-22f255539c1f\",\n        \"transaction_status\": \"settlement\",\n        \"payment_type\": \"credit_card\"\n      },\n      \"createdAt\": \"2025-11-10T04:31:49.611Z\",\n      \"updatedAt\": \"2025-11-10T04:35:20.123Z\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Cancel Booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/{{createdBookingId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "{{createdBookingId}}",
+                "cancel"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200,204]);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  pm.test(\"Status changed to CANCELLED\", function () {",
+                  "    pm.expect(json.status).to.eql('CANCELLED');",
+                  "  });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Complete Booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/{{createdBookingId}}/complete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                "{{createdBookingId}}",
+                "complete"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200,204]);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  pm.test(\"Status changed to COMPLETED\", function () {",
+                  "    pm.expect(json.status).to.eql('COMPLETED');",
+                  "  });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "description": "Payment endpoints: get payment details, simulate notifications, test endpoint.",
+      "item": [
+        {
+          "name": "Get Payment by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments/{{paymentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "{{paymentId}}"
+              ]
+            },
+            "description": "Get payment details by payment ID."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"4a6477c9-37e5-40b1-8ee0-84e3949445ce\",\n  \"bookingId\": \"b77c85fd-4005-4b91-a10d-7e07f00e7535\",\n  \"amount\": \"80000.00\",\n  \"currency\": \"IDR\",\n  \"status\": \"SETTLED\",\n  \"midtransOrderId\": \"ORDER-1731217909611-abc\",\n  \"midtransTransactionId\": \"TRX-1731218120456\",\n  \"paymentMethod\": \"credit_card\",\n  \"paymentDetails\": {\n    \"redirect_url\": \"https://app.sandbox.midtrans.com/snap/v4/redirection/bdbaa5ed-d3e2-4520-b52a-22f255539c1f\",\n    \"token\": \"bdbaa5ed-d3e2-4520-b52a-22f255539c1f\",\n    \"transaction_status\": \"settlement\",\n    \"payment_type\": \"credit_card\",\n    \"notification_received_at\": \"2025-11-10T04:35:20.123Z\"\n  },\n  \"createdAt\": \"2025-11-10T04:31:49.611Z\",\n  \"updatedAt\": \"2025-11-10T04:35:20.123Z\",\n  \"expiresAt\": \"2025-11-11T04:31:49.611Z\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    ",
+                  "    pm.test('Response has payment details', function () {",
+                  "        pm.expect(json).to.have.property('id');",
+                  "        pm.expect(json).to.have.property('midtransOrderId');",
+                  "    });",
+                  "    ",
+                  "    // Auto-save midtransOrderId for simulation",
+                  "    if (json.midtransOrderId) {",
+                  "        pm.environment.set('midtransOrderId', json.midtransOrderId);",
+                  "        console.log('✓ Midtrans Order ID saved:', json.midtransOrderId);",
+                  "        console.log('💡 Use this Order ID to simulate payment notification');",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Payments by Booking ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments/booking/{{createdBookingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "booking",
+                "{{createdBookingId}}"
+              ]
+            },
+            "description": "Get all payments for a specific booking."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "[\n  {\n    \"id\": \"4a6477c9-37e5-40b1-8ee0-84e3949445ce\",\n    \"bookingId\": \"b77c85fd-4005-4b91-a10d-7e07f00e7535\",\n    \"amount\": \"80000.00\",\n    \"currency\": \"IDR\",\n    \"status\": \"SETTLED\",\n    \"midtransOrderId\": \"ORDER-1731217909611-abc\",\n    \"paymentMethod\": \"credit_card\",\n    \"createdAt\": \"2025-11-10T04:31:49.611Z\",\n    \"updatedAt\": \"2025-11-10T04:35:20.123Z\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Test Notification Endpoint",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/payments/notification/test",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "notification",
+                "test"
+              ]
+            },
+            "description": "Test if payment notification endpoint is accessible. Public endpoint."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"status\": \"ok\",\n  \"message\": \"Payment notification endpoint is working\",\n  \"timestamp\": \"2025-11-10T04:30:00.000Z\",\n  \"endpoint\": \"/payments/notification\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Simulate Payment Notification - Success",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{midtransOrderId}}\",\n  \"status\": \"settlement\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/payments/notification/simulate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "notification",
+                "simulate"
+              ]
+            },
+            "description": "Simulate a successful payment notification from Midtrans. Use this for testing when Midtrans notification is not received. Public endpoint."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"status\": \"ok\",\n  \"message\": \"Notification processed successfully\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Simulate Payment Notification - Failed",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{midtransOrderId}}\",\n  \"status\": \"expire\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/payments/notification/simulate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "notification",
+                "simulate"
+              ]
+            },
+            "description": "Simulate a failed/expired payment notification. Status options: settlement, pending, deny, expire, cancel. Public endpoint."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"status\": \"ok\",\n  \"message\": \"Notification processed successfully\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Payment Notification (Midtrans Webhook)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"transaction_status\": \"settlement\",\n  \"order_id\": \"ORDER-1731217909611-abc\",\n  \"transaction_id\": \"TRX-1731218120456\",\n  \"payment_type\": \"credit_card\",\n  \"gross_amount\": \"80000.00\",\n  \"signature_key\": \"abc123...\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/payments/notification",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "notification"
+              ]
+            },
+            "description": "Webhook endpoint for Midtrans payment notifications. This is called automatically by Midtrans after payment. Public endpoint."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"status\": \"ok\",\n  \"message\": \"Notification processed successfully\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Gear Management",
+      "description": "Gear management endpoints for GEAR_OWNER role. Create, update, delete gear and manage images.",
+      "item": [
+        {
+          "name": "Create Gear",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sepatu Gunung Waterproof\",\n  \"description\": \"Sepatu gunung waterproof dengan sol anti-slip, cocok untuk medan berbatu\",\n  \"category\": \"footwear\",\n  \"brand\": \"Eiger\",\n  \"rentalPricePerDay\": 40000,\n  \"stock\": 15,\n  \"variants\": [\n    {\n      \"name\": \"Size\",\n      \"options\": [\"39\", \"40\", \"41\", \"42\", \"43\", \"44\", \"45\"]\n    },\n    {\n      \"name\": \"Warna\",\n      \"options\": [\"Hitam\", \"Coklat\", \"Abu-abu\"]\n    }\n  ],\n  \"images\": [\n    \"https://example.com/sepatu1.jpg\",\n    \"https://example.com/sepatu2.jpg\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/gear",
+              "host": ["{{baseUrl}}"],
+              "path": ["gear"]
+            },
+            "description": "Create new gear. Requires GEAR_OWNER role."
+          },
+          "response": [
+            {
+              "name": "201 - Created",
+              "status": "Created",
+              "code": 201,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"uuid-gear-id\",\n  \"name\": \"Sepatu Gunung Waterproof\",\n  \"description\": \"Sepatu gunung waterproof dengan sol anti-slip\",\n  \"category\": \"footwear\",\n  \"brand\": \"Eiger\",\n  \"rentalPricePerDay\": 40000,\n  \"stock\": 15,\n  \"ownerId\": \"uuid-owner-id\",\n  \"variants\": [\n    {\n      \"name\": \"Size\",\n      \"options\": [\"39\", \"40\", \"41\", \"42\", \"43\", \"44\", \"45\"]\n    }\n  ],\n  \"images\": [\n    {\n      \"id\": \"uuid-image-1\",\n      \"url\": \"https://example.com/sepatu1.jpg\"\n    }\n  ],\n  \"createdAt\": \"2025-11-10T10:00:00.000Z\",\n  \"updatedAt\": \"2025-11-10T10:00:00.000Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get My Gear",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gear/my-gear",
+              "host": ["{{baseUrl}}"],
+              "path": ["gear", "my-gear"]
+            },
+            "description": "Get all gear owned by authenticated user. Requires GEAR_OWNER role."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "[\n  {\n    \"id\": \"uuid-gear-id\",\n    \"name\": \"Sepatu Gunung Waterproof\",\n    \"category\": \"footwear\",\n    \"rentalPricePerDay\": 40000,\n    \"stock\": 15,\n    \"variants\": [...],\n    \"images\": [...]\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Get Gear by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/gear/{{sampleGearId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["gear", "{{sampleGearId}}"]
+            },
+            "description": "Get gear details by ID. Public endpoint."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"uuid-gear-id\",\n  \"name\": \"Sepatu Gunung Waterproof\",\n  \"description\": \"Sepatu gunung waterproof dengan sol anti-slip\",\n  \"category\": \"footwear\",\n  \"rentalPricePerDay\": 40000,\n  \"stock\": 15,\n  \"variants\": [...],\n  \"owner\": {\n    \"id\": \"uuid-owner-id\",\n    \"fullName\": \"Dedi Gear Owner\",\n    \"profile\": {\n      \"storeName\": \"Dedi Outdoor Gear\"\n    }\n  },\n  \"images\": [...],\n  \"reviews\": [...]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Gear",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sepatu Gunung Waterproof Premium\",\n  \"rentalPricePerDay\": 45000,\n  \"stock\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/gear/{{sampleGearId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["gear", "{{sampleGearId}}"]
+            },
+            "description": "Update gear. Must be owner. Requires GEAR_OWNER role."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"uuid-gear-id\",\n  \"name\": \"Sepatu Gunung Waterproof Premium\",\n  \"rentalPricePerDay\": 45000,\n  \"stock\": 20,\n  \"updatedAt\": \"2025-11-10T11:00:00.000Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete Gear",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/gear/{{sampleGearId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["gear", "{{sampleGearId}}"]
+            },
+            "description": "Delete gear. Must be owner. Cannot delete if there are active bookings. Requires GEAR_OWNER role."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"message\": \"Gear deleted successfully\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Service Management",
+      "description": "Service management endpoints for GUIDE role. Create, update, delete services and manage images.",
+      "item": [
+        {
+          "name": "Create Service",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Paket Rinjani Summit 3D2N\",\n  \"description\": \"Paket pendakian Rinjani 3 hari 2 malam menuju puncak, termasuk danau Segara Anak\",\n  \"location\": \"Gunung Rinjani, Lombok\",\n  \"price\": 2500000,\n  \"duration\": 3,\n  \"maxGroupSize\": 8,\n  \"variants\": [\n    {\n      \"name\": \"Jalur\",\n      \"options\": [\"Sembalun\", \"Senaru\"]\n    },\n    {\n      \"name\": \"Paket\",\n      \"options\": [\"Basic\", \"Standard\", \"Premium\"]\n    }\n  ],\n  \"images\": [\n    \"https://example.com/rinjani1.jpg\",\n    \"https://example.com/rinjani2.jpg\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/services",
+              "host": ["{{baseUrl}}"],
+              "path": ["services"]
+            },
+            "description": "Create new service/guide package. Requires GUIDE role."
+          },
+          "response": [
+            {
+              "name": "201 - Created",
+              "status": "Created",
+              "code": 201,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"uuid-service-id\",\n  \"title\": \"Paket Rinjani Summit 3D2N\",\n  \"description\": \"Paket pendakian Rinjani 3 hari 2 malam...\",\n  \"location\": \"Gunung Rinjani, Lombok\",\n  \"price\": 2500000,\n  \"duration\": 3,\n  \"maxGroupSize\": 8,\n  \"guideId\": \"uuid-guide-id\",\n  \"variants\": [...],\n  \"images\": [...],\n  \"createdAt\": \"2025-11-10T10:00:00.000Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get My Services",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/services/my-services",
+              "host": ["{{baseUrl}}"],
+              "path": ["services", "my-services"]
+            },
+            "description": "Get all services owned by authenticated guide. Requires GUIDE role."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "[\n  {\n    \"id\": \"uuid-service-id\",\n    \"title\": \"Paket Rinjani Summit 3D2N\",\n    \"location\": \"Gunung Rinjani, Lombok\",\n    \"price\": 2500000,\n    \"duration\": 3,\n    \"maxGroupSize\": 8,\n    \"variants\": [...],\n    \"images\": [...]\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Get Service by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/services/{{sampleServiceId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["services", "{{sampleServiceId}}"]
+            },
+            "description": "Get service details by ID. Public endpoint."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"uuid-service-id\",\n  \"title\": \"Paket Rinjani Summit 3D2N\",\n  \"description\": \"Paket pendakian Rinjani 3 hari 2 malam\",\n  \"location\": \"Gunung Rinjani, Lombok\",\n  \"price\": 2500000,\n  \"duration\": 3,\n  \"maxGroupSize\": 8,\n  \"variants\": [...],\n  \"guide\": {\n    \"id\": \"uuid-guide-id\",\n    \"fullName\": \"Agus Pratama\",\n    \"profile\": {\n      \"bio\": \"Guide berpengalaman 10 tahun\"\n    }\n  },\n  \"images\": [...],\n  \"reviews\": [...]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Service",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Paket Rinjani Summit 3D2N - Updated\",\n  \"price\": 2800000,\n  \"maxGroupSize\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/services/{{sampleServiceId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["services", "{{sampleServiceId}}"]
+            },
+            "description": "Update service. Must be owner. Requires GUIDE role."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"id\": \"uuid-service-id\",\n  \"title\": \"Paket Rinjani Summit 3D2N - Updated\",\n  \"price\": 2800000,\n  \"maxGroupSize\": 10,\n  \"updatedAt\": \"2025-11-10T11:00:00.000Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete Service",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/services/{{sampleServiceId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["services", "{{sampleServiceId}}"]
+            },
+            "description": "Delete service. Must be owner. Cannot delete if there are active bookings. Requires GUIDE role."
+          },
+          "response": [
+            {
+              "name": "200 - OK",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                { "key": "Content-Type", "value": "application/json" }
+              ],
+              "body": "{\n  \"message\": \"Service deleted successfully\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Auto-set Authorization header if authToken exists",
+          "const token = pm.environment.get('authToken');",
+          "if (token && pm.request.headers) {",
+          "    pm.request.headers.upsert({",
+          "        key: 'Authorization',",
+          "        value: 'Bearer ' + token",
+          "    });",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Global test script - runs after every request",
+          "if (pm.response.code >= 200 && pm.response.code < 300) {",
+          "    pm.test('Status code is successful', function () {",
+          "        pm.response.to.be.success;",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ]
+}
+,
         {
           "name": "List Bookings (me)",
           "request": {

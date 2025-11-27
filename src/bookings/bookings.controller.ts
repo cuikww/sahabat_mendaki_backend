@@ -5,6 +5,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { GetUser } from '../common/decorators/get-user.decorator';
 import { User } from '../users/entities/user.entity';
 import { BookingStatus } from './entities/booking.entity';
+import { CashflowStatsDto } from './dto/cashflow-stats.dto';
 
 @Controller('bookings')
 @UseGuards(JwtAuthGuard)
@@ -39,5 +40,9 @@ export class BookingsController {
     @Post(':id/complete')
     complete(@Param('id') id: string) {
         return this.bookingsService.complete(id);
+    }
+    @Get('cashflow')
+    async getCashflow(@GetUser() user: User): Promise<CashflowStatsDto> {
+        return this.bookingsService.getProviderCashflow(user);
     }
 }

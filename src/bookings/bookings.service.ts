@@ -7,6 +7,8 @@ import { User } from '../users/entities/user.entity';
 import { Service } from '../services/entities/service.entity';
 import { Gear } from '../gear/entities/gear.entity';
 import { PaymentsService } from '../payments/payments.service';
+import { In } from 'typeorm'; // Tambahkan In
+import { CashflowStatsDto } from './dto/cashflow-stats.dto'; // Import DTO baru
 
 @Injectable()
 export class BookingsService {
@@ -273,5 +275,87 @@ export class BookingsService {
                 payments: [],
             };
         }
+    }
+
+    async getProviderCashflow(user: User): Promise<CashflowStatsDto> {
+        let itemIds: string[] = [];
+        let itemType: BookingType;
+
+        // 1. Tentukan Role & Ambil ID Item milik User
+        if (user.role === 'GEAR_OWNER') {
+            itemType = BookingType.GEAR;
+            // Ambil semua ID gear milik owner ini
+            const gears = await this.gearRepository.find({
+                where: { owner: { id: user.id } },
+                select: ['id']
+            });
+            itemIds = gears.map(g => g.id);
+
+        } else if (user.role === 'GUIDE') {
+            itemType = BookingType.SERVICE;
+            // Ambil semua ID service milik guide ini
+            const services = await this.serviceRepository.find({
+                where: { guide: { id: user.id } },
+                select: ['id']
+            });
+            itemIds = services.map(s => s.id);
+        } else {
+            throw new BadRequestException('Only providers (Guide/Gear Owner) can access cashflow.');
+        }
+
+        // Jika tidak punya item sama sekali, return 0
+        if (itemIds.length === 0) {
+            return {
+                totalRevenue: 0,
+                pendingRevenue: 0,
+                totalBookings: 0,
+                completedBookings: 0,
+                recentTransactions: []
+            };
+        }
+
+        // 2. Query Booking berdasarkan itemIds tersebut
+        const bookings = await this.bookingRepository.find({
+            where: {
+                itemType: itemType,
+                itemId: In(itemIds) // Filter booking yg itemId-nya ada di daftar itemIds milik user
+            },
+            order: { createdAt: 'DESC' },
+            relations: ['user'] // Load info penyewa (customer)
+        });
+
+        // 3. Hitung Statistik
+        let totalRevenue = 0;
+        let pendingRevenue = 0;
+        let completedCount = 0;
+
+        const transactions = bookings.map(b => {
+            // Hitung Revenue (Hanya yang CONFIRMED/COMPLETED/SETTLED dianggap Revenue cair)
+            // Asumsi: Status dari BookingStatus enum Anda
+            if ([BookingStatus.CONFIRMED, BookingStatus.COMPLETED].includes(b.status)) {
+                totalRevenue += Number(b.totalAmount);
+                completedCount++;
+            } else if (b.status === BookingStatus.PENDING) {
+                pendingRevenue += Number(b.totalAmount);
+            }
+
+            // Format data transaksi untuk frontend
+            return {
+                id: b.id,
+                date: b.createdAt,
+                customerName: b.user?.fullName || 'Unknown',
+                itemName: b.bookingDetails?.itemName || 'Item',
+                amount: Number(b.totalAmount),
+                status: b.status
+            };
+        });
+
+        return {
+            totalRevenue,
+            pendingRevenue,
+            totalBookings: bookings.length,
+            completedBookings: completedCount,
+            recentTransactions: transactions // Kirim semua atau slice(0, 10)
+        };
     }
 }
