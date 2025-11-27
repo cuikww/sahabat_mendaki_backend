@@ -5,7 +5,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, DataSource} from 'typeorm';
 import { Gear } from './entities/gear.entity';
 import { User } from '../users/entities/user.entity';
 import { CreateGearDto } from './dto/create-gear.dto';
@@ -17,6 +17,7 @@ export class GearService {
   constructor(
     @InjectRepository(Gear)
     private readonly gearRepository: Repository<Gear>,
+    private dataSource: DataSource,
   ) {}
 
   async create(createGearDto: CreateGearDto, owner: User): Promise<Gear> {
@@ -52,29 +53,47 @@ export class GearService {
     return gear;
   }
 
-  async update(id: string, updateGearDto: UpdateGearDto, user: User): Promise<Gear> {
+async update(id: string, updateGearDto: UpdateGearDto, user: User): Promise<Gear> {
     const gear = await this.findOne(id);
 
-    if (gear.ownerId !== user.id) {
-      throw new ForbiddenException('You do not own this resource.');
+    if (gear.owner.id !== user.id) {
+      throw new ForbiddenException('You do not own this gear');
     }
 
     const { images, ...gearDataToUpdate } = updateGearDto;
 
+    // 1. Update data basic
     Object.assign(gear, gearDataToUpdate);
 
+    // 2. Handle Images secara Manual (Pengganti orphanRemoval)
     if (images) {
-      const newImages = images.map(url => {
-        const newImage = new GearImage();
-        newImage.url = url;
-        return newImage;
-      });
-      gear.images = newImages;
-    }
-    
-    return this.gearRepository.save(gear);
-  }
+        // Gunakan Transaction agar aman
+        await this.dataSource.transaction(async (manager) => {
+            // A. Hapus SEMUA gambar lama milik gear ini dari database
+            await manager.delete(GearImage, { gear: { id: gear.id } });
 
+            // B. Siapkan object gambar baru
+            const newImages = images.map((url) => {
+                const img = new GearImage();
+                img.url = url;
+                // Jangan set ID, biarkan baru
+                return img;
+            });
+
+            // C. Pasang ke gear (TypeORM akan meng-insert yang baru karena cascade: true)
+            gear.images = newImages;
+            
+            // D. Simpan Gear (ini akan men-trigger insert gambar baru)
+            await manager.save(gear);
+        });
+    } else {
+        // Jika tidak ada perubahan gambar, simpan biasa
+        await this.gearRepository.save(gear);
+    }
+
+    // Kembalikan data terbaru
+    return this.findOne(id);
+  }
   async remove(id: string, user: User): Promise<void> {
     const gear = await this.findOne(id);
 
