@@ -16,10 +16,15 @@ export class BookingsController {
     create(@Body() createBookingDto: CreateBookingDto, @GetUser() user: User) {
         return this.bookingsService.create(createBookingDto, user);
     }
+    
 
     @Get()
     findAll(@GetUser() user: User) {
         return this.bookingsService.findAll(user.id);
+    }
+    @Get('cashflow')
+    async getCashflow(@GetUser() user: User): Promise<CashflowStatsDto> {
+        return this.bookingsService.getProviderCashflow(user);
     }
 
     @Get(':id/with-payment')
@@ -41,8 +46,5 @@ export class BookingsController {
     complete(@Param('id') id: string) {
         return this.bookingsService.complete(id);
     }
-    @Get('cashflow')
-    async getCashflow(@GetUser() user: User): Promise<CashflowStatsDto> {
-        return this.bookingsService.getProviderCashflow(user);
-    }
+
 }
