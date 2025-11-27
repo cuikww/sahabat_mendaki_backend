@@ -1,11 +1,10 @@
-
 import {
   Injectable,
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource} from 'typeorm';
+import { Repository, DataSource } from 'typeorm';
 import { Gear } from './entities/gear.entity';
 import { User } from '../users/entities/user.entity';
 import { CreateGearDto } from './dto/create-gear.dto';
@@ -36,54 +35,64 @@ export class GearService {
   }
 
   async findAll(): Promise<Gear[]> {
-    return this.gearRepository.find();
-  }
-  async findAllByOwner(owner: User): Promise<Gear[]> {
+    // Opsional: Tambahkan relations ['images'] jika ingin menampilkan gambar di list
     return this.gearRepository.find({
-      where: { ownerId: owner.id },
-      order: { createdAt: 'DESC' }, // Opsional: urutkan dari yang terbaru
+        relations: ['images', 'owner'] 
     });
   }
 
+  async findAllByOwner(owner: User): Promise<Gear[]> {
+    return this.gearRepository.find({
+      where: { ownerId: owner.id },
+      relations: ['images'], // Load images agar tampil di dashboard owner
+      order: { createdAt: 'DESC' },
+    });
+  }
+
+  // --- PERBAIKAN UTAMA DI SINI ---
   async findOne(id: string): Promise<Gear> {
-    const gear = await this.gearRepository.findOneBy({ id });
+    const gear = await this.gearRepository.findOne({
+        where: { id },
+        relations: ['owner', 'images'] // <--- WAJIB ADA agar gear.owner tidak undefined
+    });
+
     if (!gear) {
       throw new NotFoundException(`Gear with ID "${id}" not found`);
     }
     return gear;
   }
 
-async update(id: string, updateGearDto: UpdateGearDto, user: User): Promise<Gear> {
+  async update(id: string, updateGearDto: UpdateGearDto, user: User): Promise<Gear> {
+    // 1. Cari gear (sekarang 'owner' sudah termuat)
     const gear = await this.findOne(id);
 
-    if (gear.owner.id !== user.id) {
+    // 2. Cek kepemilikan (Gunakan ?. untuk keamanan ekstra)
+    if (gear.owner?.id !== user.id) {
       throw new ForbiddenException('You do not own this gear');
     }
 
     const { images, ...gearDataToUpdate } = updateGearDto;
 
-    // 1. Update data basic
+    // 3. Update data basic
     Object.assign(gear, gearDataToUpdate);
 
-    // 2. Handle Images secara Manual (Pengganti orphanRemoval)
+    // 4. Handle Images secara Manual (Transaction)
     if (images) {
-        // Gunakan Transaction agar aman
         await this.dataSource.transaction(async (manager) => {
-            // A. Hapus SEMUA gambar lama milik gear ini dari database
+            // A. Hapus SEMUA gambar lama
             await manager.delete(GearImage, { gear: { id: gear.id } });
 
             // B. Siapkan object gambar baru
             const newImages = images.map((url) => {
                 const img = new GearImage();
                 img.url = url;
-                // Jangan set ID, biarkan baru
                 return img;
             });
 
-            // C. Pasang ke gear (TypeORM akan meng-insert yang baru karena cascade: true)
+            // C. Pasang ke gear
             gear.images = newImages;
             
-            // D. Simpan Gear (ini akan men-trigger insert gambar baru)
+            // D. Simpan Gear
             await manager.save(gear);
         });
     } else {
@@ -94,10 +103,13 @@ async update(id: string, updateGearDto: UpdateGearDto, user: User): Promise<Gear
     // Kembalikan data terbaru
     return this.findOne(id);
   }
+
   async remove(id: string, user: User): Promise<void> {
     const gear = await this.findOne(id);
 
-    if (gear.ownerId !== user.id) {
+    // Cek kepemilikan
+    // Bisa pakai ownerId (kolom) atau owner.id (relasi) karena findOne sudah memuatnya
+    if (gear.owner?.id !== user.id) {
       throw new ForbiddenException('You do not own this resource.');
     }
 
