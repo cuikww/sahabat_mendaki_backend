@@ -36,6 +36,6 @@ export class ProfileController {
 
     @Patch('email')
     changeEmail(@GetUser() user: User, @Body() body: ChangeEmailDto) {
-        return this.usersService.changeEmail(user.id, body.currentPassword, body.newEmail);
+        return this.usersService.changeEmail(user.id, body.newEmail);
     }
 }

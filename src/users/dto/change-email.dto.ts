@@ -1,10 +1,6 @@
-import { IsString, IsEmail, MinLength } from 'class-validator';
+import { IsEmail } from 'class-validator';
 
 export class ChangeEmailDto {
-    @IsString()
-    @MinLength(6)
-    currentPassword: string;
-
     @IsEmail()
     newEmail: string;
 }

@@ -96,7 +96,7 @@ export class UsersService {
     }
   }
 
-  async changePassword(id: string, currentPassword: string, newPassword: string): Promise<void> {
+  async changePassword(id: string, currentPassword: string, newPassword: string): Promise<{ message: string }> {
     this.logger.log(`changePassword user: ${id}`);
 
     const user = await this.usersRepository.findOne({
@@ -115,14 +115,17 @@ export class UsersService {
 
     user.passwordHash = await bcrypt.hash(newPassword, 10);
     await this.usersRepository.save(user);
+
+    return { message: 'Password berhasil diubah' };
+
   }
 
-  async changeEmail(id: string, currentPassword: string, newEmail: string) {
+  async changeEmail(id: string, newEmail: string) {
     this.logger.log(`changeEmail user: ${id} -> ${newEmail}`);
 
     const user = await this.usersRepository.findOne({
       where: { id },
-      select: ['id', 'passwordHash', 'email'],
+      select: ['id', 'email'],
     });
 
     if (!user) {
@@ -140,11 +143,7 @@ export class UsersService {
       throw new ConflictException('Email already in use');
     }
 
-    const match = await bcrypt.compare(currentPassword, user.passwordHash);
-    if (!match) {
-      throw new UnauthorizedException('Current password is incorrect');
-    }
-
+    // No password validation required here (caller already authenticated via JWT)
     user.email = newEmail;
     await this.usersRepository.save(user);
 
