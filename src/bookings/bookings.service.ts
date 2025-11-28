@@ -32,10 +32,25 @@ export class BookingsService {
         let totalAmount = 0;
         const start = new Date(startDate);
         const end = new Date(endDate);
-        const days = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
 
-        if (days < 1) {
-            throw new BadRequestException('End date must be after start date');
+// 1. Pastikan End Date tidak SEBELUM Start Date (tapi boleh sama)
+        if (end.getTime() < start.getTime()) { 
+             throw new BadRequestException('End date cannot be before start date');
+        }
+
+        // 2. Hitung selisih hari
+        const diffTime = Math.abs(end.getTime() - start.getTime());
+        let days = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        
+        // 3. Logika Inklusif (Penting!)
+        // Jika tanggal sama (selisih 0), hitung 1 hari.
+        if (days === 0) {
+            days = 1;
+        } else {
+            // Jika beda tanggal (misal tgl 1 sampai tgl 3),
+            // selisihnya 2 hari (24 jam x 2), tapi secara sewa itu 3 hari (tgl 1, 2, 3).
+            // Jadi kita tambah 1.
+            days += 1; 
         }
 
         let item: Service | Gear | null;
