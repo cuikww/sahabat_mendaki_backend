@@ -1,10 +1,11 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, Logger, UnauthorizedException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from './entities/user.entity';
 import { Profile } from './entities/profile.entity';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UserRole } from '../common/enums/user-role.enum';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class UsersService {
@@ -13,7 +14,7 @@ export class UsersService {
     private readonly usersRepository: Repository<User>,
     @InjectRepository(Profile)
     private readonly profileRepository: Repository<Profile>,
-  ) {}
+  ) { }
 
   private readonly logger = new Logger(UsersService.name);
 
@@ -58,7 +59,7 @@ export class UsersService {
     }
     return user;
   }
-  
+
   async findByEmail(email: string): Promise<User | undefined> {
     const user = await this.usersRepository.findOne({
       where: { email },
@@ -70,7 +71,7 @@ export class UsersService {
   async update(id: string, updateUserDto: UpdateUserDto): Promise<User> {
     this.logger.log(`update user: ${id} payload=${JSON.stringify(updateUserDto)}`);
     const { fullName, phoneNumber, ...profileData } = updateUserDto;
-    
+
     const user = await this.findOneById(id);
 
     if (fullName) user.fullName = fullName;
@@ -93,5 +94,60 @@ export class UsersService {
     if (result.affected === 0) {
       throw new NotFoundException(`User with ID "${id}" not found`);
     }
+  }
+
+  async changePassword(id: string, currentPassword: string, newPassword: string): Promise<void> {
+    this.logger.log(`changePassword user: ${id}`);
+
+    const user = await this.usersRepository.findOne({
+      where: { id },
+      select: ['id', 'passwordHash'],
+    });
+
+    if (!user) {
+      throw new NotFoundException(`User with ID "${id}" not found`);
+    }
+
+    const match = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!match) {
+      throw new UnauthorizedException('Current password is incorrect');
+    }
+
+    user.passwordHash = await bcrypt.hash(newPassword, 10);
+    await this.usersRepository.save(user);
+  }
+
+  async changeEmail(id: string, currentPassword: string, newEmail: string) {
+    this.logger.log(`changeEmail user: ${id} -> ${newEmail}`);
+
+    const user = await this.usersRepository.findOne({
+      where: { id },
+      select: ['id', 'passwordHash', 'email'],
+    });
+
+    if (!user) {
+      throw new NotFoundException(`User with ID "${id}" not found`);
+    }
+
+    // Check if new email is same as current
+    if (user.email === newEmail) {
+      throw new ConflictException('New email is same as current email');
+    }
+
+    // Check if new email already used by another account
+    const existing = await this.findByEmail(newEmail);
+    if (existing && existing.id !== id) {
+      throw new ConflictException('Email already in use');
+    }
+
+    const match = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!match) {
+      throw new UnauthorizedException('Current password is incorrect');
+    }
+
+    user.email = newEmail;
+    await this.usersRepository.save(user);
+
+    return this.findOneById(id);
   }
 }
