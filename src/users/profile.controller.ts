@@ -38,4 +38,5 @@ export class ProfileController {
     changeEmail(@GetUser() user: User, @Body() body: ChangeEmailDto) {
         return this.usersService.changeEmail(user.id, body.newEmail);
     }
+    //testt
 }
