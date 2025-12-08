@@ -9,6 +9,10 @@ export class UpdateUserDto {
   @IsOptional()
   phoneNumber?: string;
 
+  @IsOptional()
+  @IsString()
+  profilePicture?: string;
+
   // Profile fields
   @IsString()
   @IsOptional()
