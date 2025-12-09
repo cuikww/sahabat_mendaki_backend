@@ -25,12 +25,11 @@ export class AuthService {
 
   // Method registrasi untuk Penyedia Jasa/Gear
   async registerProvider(registerDto: RegisterProviderDto) {
-    // Untuk sekarang, kita asumsikan semua provider adalah GEAR_OWNER
-    // Anda bisa menambah logika di sini jika ada peran provider lain (misal: GUIDE)
     this.logger.log(`registerProvider: ${registerDto.email} role=${registerDto.role}`);
-    return this.registerUser(registerDto, UserRole.GEAR_OWNER);
+    
+    // PERBAIKAN: Gunakan registerDto.role yang dikirim dari frontend
+    return this.registerUser(registerDto, registerDto.role);
   }
-
   // Method private untuk logika registrasi yang sama
   private async registerUser(
     registerDto: RegisterCustomerDto | RegisterProviderDto,
