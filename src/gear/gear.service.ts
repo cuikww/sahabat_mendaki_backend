@@ -10,6 +10,7 @@ import { User } from '../users/entities/user.entity';
 import { CreateGearDto } from './dto/create-gear.dto';
 import { UpdateGearDto } from './dto/update-gear.dto';
 import { GearImage } from './entities/gear-image.entity';
+import { publicUser } from '../common/public-user';
 
 @Injectable()
 export class GearService {
@@ -34,11 +35,19 @@ export class GearService {
     return this.gearRepository.save(newGear);
   }
 
-  async findAll(): Promise<Gear[]> {
-    // Opsional: Tambahkan relations ['images'] jika ingin menampilkan gambar di list
-    return this.gearRepository.find({
-        relations: ['images', 'owner'] 
+  async findAll() {
+    const rows = await this.gearRepository.find({ relations: ['images', 'owner', 'owner.profile'] });
+    return rows.map((g) => ({ ...g, owner: publicUser(g.owner) }));
+  }
+
+  // Public detail: owner without contact/bank details.
+  async findPublic(id: string) {
+    const gear = await this.gearRepository.findOne({
+      where: { id },
+      relations: ['owner', 'owner.profile', 'images'],
     });
+    if (!gear) throw new NotFoundException(`Gear with ID "${id}" not found`);
+    return { ...gear, owner: publicUser(gear.owner) };
   }
 
   async findAllByOwner(owner: User): Promise<Gear[]> {

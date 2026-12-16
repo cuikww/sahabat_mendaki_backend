@@ -15,7 +15,7 @@ export class ServiceImage {
   @Column()
   url: string;
 
-  @Column()
+  @Column({ type: 'uuid' })
   serviceId: string;
 
   @ManyToOne(() => Service, (service) => service.images, { onDelete: 'CASCADE' })

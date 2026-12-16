@@ -14,30 +14,44 @@ export class Profile {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  // Data untuk GUIDE
-  @Column({ nullable: true })
-  bio: string;
+  // GUIDE
+  @Column({ type: 'text', nullable: true })
+  bio: string | null;
 
   @Column({ type: 'int', nullable: true, comment: 'Experience in years' })
-  experience: number;
+  experience: number | null;
 
-  @Column({ type: 'jsonb', nullable: true, comment: 'Array of certification names' })
-  certifications: string[];
+  @Column({ type: 'jsonb', nullable: true })
+  certifications: string[] | null;
 
-  // Data untuk GEAR_OWNER
-  @Column({ nullable: true })
-  storeName: string;
+  // GEAR_OWNER
+  @Column({ type: 'varchar', nullable: true })
+  storeName: string | null;
 
-  @Column({ nullable: true })
-  storeAddress: string;
+  @Column({ type: 'varchar', nullable: true })
+  storeAddress: string | null;
+
+  // Base / village the provider operates from, e.g. "Sembalun".
+  @Column({ type: 'varchar', nullable: true })
+  baseLocation: string | null;
+
+  // Bank account that customers transfer to (manual payment).
+  @Column({ type: 'varchar', nullable: true })
+  bankName: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  bankAccountNumber: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  bankAccountHolder: string | null;
 
   @OneToOne(() => User, (user) => user.profile, { onDelete: 'CASCADE' })
   @JoinColumn()
   user: User;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;
 }

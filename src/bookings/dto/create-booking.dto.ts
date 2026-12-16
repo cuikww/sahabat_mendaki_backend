@@ -1,67 +1,100 @@
-import { IsNotEmpty, IsUUID, IsEnum, IsDate, IsNumber, IsOptional, Min, IsString, IsArray, ValidateNested } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsUUID,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  Min,
+  Max,
+  IsString,
+  IsArray,
+  ValidateNested,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { BookingType } from '../entities/booking.entity';
 
-// DTO untuk selected variant per item
 export class SelectedVariantDto {
-    @IsString()
-    variantName: string; // e.g., "Size"
+  @IsString()
+  variantName: string; // e.g. "Ukuran"
 
-    @IsString()
-    selectedOption: string; // e.g., "42"
+  @IsString()
+  selectedOption: string; // e.g. "42"
 }
 
-// DTO untuk item dengan variants (untuk gear yang quantity > 1)
+// One entry per rented unit (gear) or per participant (service).
 export class BookingItemDto {
-    @IsOptional()
-    @IsArray()
-    @ValidateNested({ each: true })
-    @Type(() => SelectedVariantDto)
-    selectedVariants?: SelectedVariantDto[]; // Variants untuk item ini
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => SelectedVariantDto)
+  selectedVariants?: SelectedVariantDto[];
 }
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 export class CreateBookingDto {
-    @IsNotEmpty()
-    @IsEnum(BookingType)
-    itemType: BookingType;
+  @IsEnum(BookingType)
+  itemType: BookingType;
 
-    @IsNotEmpty()
-    @IsUUID()
-    itemId: string;
+  @IsUUID()
+  itemId: string;
 
-    @IsNotEmpty()
-    @Type(() => Date)
-    @IsDate()
-    startDate: Date;
+  // Plain calendar dates (YYYY-MM-DD) to avoid timezone shifts.
+  @Matches(DATE_ONLY, { message: 'startDate must be YYYY-MM-DD' })
+  startDate: string;
 
-    @IsNotEmpty()
-    @Type(() => Date)
-    @IsDate()
-    endDate: Date;
+  @IsOptional()
+  @Matches(DATE_ONLY, { message: 'endDate must be YYYY-MM-DD' })
+  endDate?: string;
 
-    @IsNotEmpty()
-    @IsNumber()
-    @Min(1)
-    quantity: number; // Untuk gear: jumlah item, untuk service: selalu 1
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  quantity?: number;
 
-    @IsOptional()
-    @IsNumber()
-    @Min(1)
-    numberOfPeople?: number; // Untuk service: jumlah orang dalam grup
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  numberOfPeople?: number;
 
-    @IsOptional()
-    @IsArray()
-    @ValidateNested({ each: true })
-    @Type(() => BookingItemDto)
-    items?: BookingItemDto[]; // Array of items dengan variants masing-masing (length harus = quantity)
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => BookingItemDto)
+  items?: BookingItemDto[];
 
-    @IsOptional()
-    @IsArray()
-    @ValidateNested({ each: true })
-    @Type(() => SelectedVariantDto)
-    selectedVariants?: SelectedVariantDto[]; // Untuk service (hanya 1 set variants)
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  notes?: string;
+}
 
-    @IsOptional()
-    @IsString()
-    notes?: string;
+export class SubmitProofDto {
+  @IsString()
+  @IsNotEmpty()
+  proofUrl: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(60)
+  senderBankName: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  senderAccountName: string;
+
+  @Matches(DATE_ONLY, { message: 'transferDate must be YYYY-MM-DD' })
+  transferDate: string;
+}
+
+export class RejectPaymentDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(300)
+  reason: string;
 }

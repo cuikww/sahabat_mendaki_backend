@@ -10,6 +10,7 @@ import { User } from '../users/entities/user.entity';
 import { CreateServiceDto } from './dto/create-service.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
 import { ServiceImage } from './entities/service-image.entity';
+import { publicUser } from '../common/public-user';
 
 @Injectable()
 export class ServiceService {
@@ -34,8 +35,19 @@ export class ServiceService {
     return this.serviceRepository.save(newService);
   }
 
-  async findAll(): Promise<Service[]> {
-    return this.serviceRepository.find({ relations: ['guide', 'images'] });
+  async findAll() {
+    const rows = await this.serviceRepository.find({ relations: ['guide', 'guide.profile', 'images'] });
+    return rows.map((s) => ({ ...s, guide: publicUser(s.guide) }));
+  }
+
+  // Public detail: guide without contact/bank details.
+  async findPublic(id: string) {
+    const service = await this.serviceRepository.findOne({
+      where: { id },
+      relations: ['guide', 'guide.profile', 'images'],
+    });
+    if (!service) throw new NotFoundException(`Service with ID "${id}" not found`);
+    return { ...service, guide: publicUser(service.guide) };
   }
 
   async findAllByGuide(guide: User): Promise<Service[]> {

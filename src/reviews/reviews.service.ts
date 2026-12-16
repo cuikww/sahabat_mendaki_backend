@@ -1,36 +1,33 @@
-import { Injectable } from '@nestjs/common'; // Hapus exception yang tidak perlu
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm'; // Hapus DataSource jika tidak dipakai
+import { Repository, FindOptionsWhere } from 'typeorm';
 import { Review } from './entities/review.entity';
-// Hapus import CreateReviewDto, User, BookingItem, BookingStatus
 
 @Injectable()
 export class ReviewsService {
   constructor(
     @InjectRepository(Review)
     private readonly reviewRepository: Repository<Review>,
-    // Hapus dataSource dan BookingItemRepository
   ) {}
 
-  // =================== METHOD CREATE DIHAPUS ===================
-  // async create(...) { ... }
-  // =========================================================
-
-  // Menampilkan semua review untuk sebuah Gear (Publik) - Tetap Ada
-  async findAllByGear(gearId: string): Promise<Review[]> {
-    return this.reviewRepository.find({
-      where: { gearId },
-      relations: ['reviewer'],
-      order: { createdAt: 'DESC' },
-    });
+  findAllByGear(gearId: string) {
+    return this.list({ gearId });
   }
 
-  // Menampilkan semua review untuk sebuah Service (Publik) - Tetap Ada
-  async findAllByService(serviceId: string): Promise<Review[]> {
-    return this.reviewRepository.find({
-      where: { serviceId },
+  findAllByService(serviceId: string) {
+    return this.list({ serviceId });
+  }
+
+  // Public endpoint: expose only the reviewer's name.
+  private async list(where: FindOptionsWhere<Review>) {
+    const rows = await this.reviewRepository.find({
+      where,
       relations: ['reviewer'],
       order: { createdAt: 'DESC' },
     });
+    return rows.map(({ reviewer, reviewerId, ...r }) => ({
+      ...r,
+      reviewer: { fullName: reviewer?.fullName ?? 'Pendaki' },
+    }));
   }
 }

@@ -1,376 +1,467 @@
-import { Injectable, Logger, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { ConfigService } from '@nestjs/config';
+import { DataSource, In, Repository } from 'typeorm';
 import { Booking, BookingStatus, BookingType } from './entities/booking.entity';
-import { CreateBookingDto } from './dto/create-booking.dto';
+import { Payment, PaymentStatus } from '../payments/entities/payment.entity';
+import { CreateBookingDto, BookingItemDto, RejectPaymentDto, SubmitProofDto } from './dto/create-booking.dto';
 import { User } from '../users/entities/user.entity';
+import { Profile } from '../users/entities/profile.entity';
 import { Service } from '../services/entities/service.entity';
 import { Gear } from '../gear/entities/gear.entity';
-import { PaymentsService } from '../payments/payments.service';
-import { In } from 'typeorm'; // Tambahkan In
-import { CashflowStatsDto } from './dto/cashflow-stats.dto'; // Import DTO baru
+import { UserRole } from '../common/enums/user-role.enum';
+import {
+  addDays,
+  bookingCode,
+  inclusiveDays,
+  rangesOverlap,
+  todayInLombok,
+  uniqueTransferCode,
+} from './booking-math';
+
+const ACTIVE = [BookingStatus.PENDING, BookingStatus.CONFIRMED];
+const PAID = [BookingStatus.CONFIRMED, BookingStatus.COMPLETED];
+const HOUR = 60 * 60 * 1000;
+
+type Variant = { name: string; options: string[] };
 
 @Injectable()
 export class BookingsService {
-    private readonly logger = new Logger(BookingsService.name);
+  constructor(
+    @InjectRepository(Booking) private bookings: Repository<Booking>,
+    @InjectRepository(Payment) private payments: Repository<Payment>,
+    @InjectRepository(Service) private services: Repository<Service>,
+    @InjectRepository(Gear) private gear: Repository<Gear>,
+    @InjectRepository(Profile) private profiles: Repository<Profile>,
+    private dataSource: DataSource,
+    private config: ConfigService,
+  ) {}
 
-    constructor(
-        @InjectRepository(Booking)
-        private bookingRepository: Repository<Booking>,
-        @InjectRepository(Service)
-        private serviceRepository: Repository<Service>,
-        @InjectRepository(Gear)
-        private gearRepository: Repository<Gear>,
-        @Inject(forwardRef(() => PaymentsService))
-        private paymentsService: PaymentsService,
-    ) {}
+  // ---------------------------------------------------------------- create
 
-    async create(createBookingDto: CreateBookingDto, user: User): Promise<any> {
-        const { itemType, itemId, startDate, endDate, quantity, numberOfPeople, notes, items, selectedVariants } = createBookingDto;
+  async create(dto: CreateBookingDto, user: User) {
+    if (user.role !== UserRole.CUSTOMER) {
+      throw new ForbiddenException('Hanya akun pendaki yang bisa membuat pesanan.');
+    }
+    const start = dto.startDate;
+    if (start < todayInLombok()) throw new BadRequestException('Tanggal mulai sudah lewat.');
 
-        // Calculate total amount based on item type and duration
-        let totalAmount = 0;
-        const start = new Date(startDate);
-        const end = new Date(endDate);
+    const draft =
+      dto.itemType === BookingType.SERVICE
+        ? await this.draftService(dto, start)
+        : await this.draftGear(dto, start);
 
-// 1. Pastikan End Date tidak SEBELUM Start Date (tapi boleh sama)
-        if (end.getTime() < start.getTime()) { 
-             throw new BadRequestException('End date cannot be before start date');
-        }
-
-        // 2. Hitung selisih hari
-        const diffTime = Math.abs(end.getTime() - start.getTime());
-        let days = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        
-        // 3. Logika Inklusif (Penting!)
-        // Jika tanggal sama (selisih 0), hitung 1 hari.
-        if (days === 0) {
-            days = 1;
-        } else {
-            // Jika beda tanggal (misal tgl 1 sampai tgl 3),
-            // selisihnya 2 hari (24 jam x 2), tapi secara sewa itu 3 hari (tgl 1, 2, 3).
-            // Jadi kita tambah 1.
-            days += 1; 
-        }
-
-        let item: Service | Gear | null;
-        
-        if (itemType === BookingType.SERVICE) {
-            item = await this.serviceRepository.findOne({ where: { id: itemId }});
-            if (!item) {
-                throw new NotFoundException('Service not found');
-            }
-            
-            // Service: harga paket fix (tidak dikalikan hari atau jumlah orang)
-            totalAmount = item.price;
-
-            // Validasi jumlah orang tidak melebihi maksimal grup
-            if (item.maxGroupSize && numberOfPeople && numberOfPeople > item.maxGroupSize) {
-                throw new BadRequestException(`Maximum group size is ${item.maxGroupSize} people`);
-            }
-
-            // Validasi durasi booking sesuai dengan durasi paket (jika ada)
-            if (item.duration && days !== item.duration) {
-                this.logger.warn(`Booking duration (${days} days) differs from package duration (${item.duration} days)`);
-            }
-
-            // Validasi selected variants untuk service
-            if (selectedVariants && selectedVariants.length > 0) {
-                this.validateVariants(item.variants, selectedVariants);
-            }
-        } else {
-            item = await this.gearRepository.findOne({ where: { id: itemId }});
-            if (!item) {
-                throw new NotFoundException('Gear not found');
-            }
-            
-            // Gear: harga per hari dikali durasi dikali quantity
-            if (quantity > item.stock) {
-                throw new BadRequestException(`Only ${item.stock} items available`);
-            }
-            totalAmount = item.rentalPricePerDay * days * quantity;
-
-            // Validasi items array untuk gear dengan quantity > 1
-            if (items && items.length > 0) {
-                if (items.length !== quantity) {
-                    throw new BadRequestException(`Items array length (${items.length}) must match quantity (${quantity})`);
-                }
-
-                // Validasi setiap item memiliki variants yang valid
-                const gear = item as Gear;
-                items.forEach((bookingItem, index) => {
-                    if (bookingItem.selectedVariants && bookingItem.selectedVariants.length > 0) {
-                        this.validateVariants(gear.variants, bookingItem.selectedVariants, `Item ${index + 1}`);
-                    }
-                });
-            }
-        }
-
-        // Create booking with correct references
-        const itemName = itemType === BookingType.SERVICE 
-            ? (item as Service).title 
-            : (item as Gear).name;
-
-        // Build booking details based on item type
-        const bookingDetails: any = {
-            itemName,
-            durationDays: days,
-        };
-
-        if (itemType === BookingType.SERVICE) {
-            // Service: paket fix dengan harga total
-            const service = item as Service;
-            bookingDetails.packagePrice = service.price;
-            bookingDetails.packageDuration = service.duration;
-            bookingDetails.maxGroupSize = service.maxGroupSize;
-            bookingDetails.numberOfPeople = numberOfPeople || 1;
-            bookingDetails.priceBreakdown = `Package price: Rp ${service.price.toLocaleString('id-ID')} for up to ${service.maxGroupSize} people`;
-            
-            // Simpan selected variants untuk service
-            if (selectedVariants && selectedVariants.length > 0) {
-                bookingDetails.selectedVariants = selectedVariants;
-            }
-        } else {
-            // Gear: harga per hari dikali durasi dikali quantity
-            const gear = item as Gear;
-            bookingDetails.pricePerDay = gear.rentalPricePerDay;
-            bookingDetails.quantity = quantity;
-            bookingDetails.priceBreakdown = `Rp ${gear.rentalPricePerDay.toLocaleString('id-ID')}/day × ${days} days × ${quantity} items = Rp ${totalAmount.toLocaleString('id-ID')}`;
-            
-            // Simpan selected variants untuk setiap item gear
-            if (items && items.length > 0) {
-                bookingDetails.items = items.map((bookingItem, index) => ({
-                    itemNumber: index + 1,
-                    selectedVariants: bookingItem.selectedVariants || [],
-                }));
-            }
-        }
-
-        const booking = this.bookingRepository.create({
-            userId: user.id,
-            user,
-            itemType,
-            itemId,
-            startDate,
-            endDate,
-            quantity: itemType === BookingType.GEAR ? quantity : 1, // Service always quantity 1 (paket)
-            numberOfPeople,
-            totalAmount,
-            notes,
-            status: BookingStatus.PENDING,
-            bookingDetails,
-        });
-
-        const savedBooking = await this.bookingRepository.save(booking);
-
-        // Create payment and get Midtrans payment URL
-        try {
-            const payment = await this.paymentsService.createPayment({
-                bookingId: savedBooking.id,
-                amount: totalAmount,
-                successRedirectUrl: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/bookings/${savedBooking.id}/success`,
-                failureRedirectUrl: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/bookings/${savedBooking.id}/failed`,
-            });
-
-            this.logger.log(`Booking ${savedBooking.id} created with payment ${payment.id}`);
-
-            // Return booking with payment details including Midtrans URL
-            return {
-                booking: savedBooking,
-                payment: {
-                    id: payment.id,
-                    amount: payment.amount,
-                    status: payment.status,
-                    paymentUrl: payment.paymentDetails?.redirect_url,
-                    token: payment.paymentDetails?.token,
-                    expiresAt: payment.expiresAt,
-                }
-            };
-        } catch (error) {
-            this.logger.error(`Failed to create payment for booking ${savedBooking.id}`, error);
-            // If payment creation fails, still return the booking but without payment URL
-            return {
-                booking: savedBooking,
-                payment: null,
-                error: 'Failed to create payment. Please contact support.',
-            };
-        }
+    const profile = await this.profiles.findOne({ where: { user: { id: draft.providerId } } });
+    if (!profile?.bankAccountNumber || !profile.bankName || !profile.bankAccountHolder) {
+      throw new BadRequestException('Mitra ini belum mengatur rekening pembayaran. Coba lagi nanti.');
     }
 
-    async findAll(userId?: string): Promise<Booking[]> {
-        const query = this.bookingRepository.createQueryBuilder('booking')
-            .leftJoinAndSelect('booking.user', 'user')
-            .orderBy('booking.createdAt', 'DESC');
+    const hours = Number(this.config.get('PAYMENT_WINDOW_HOURS') ?? 24);
+    const code = uniqueTransferCode();
 
-        if (userId) {
-            query.where('booking.userId = :userId', { userId });
+    const saved = await this.dataSource.transaction(async (m) => {
+      const booking = await m.save(
+        m.create(Booking, {
+          ...draft,
+          code: bookingCode(),
+          userId: user.id,
+          itemType: dto.itemType,
+          itemId: dto.itemId,
+          startDate: start,
+          notes: dto.notes?.trim() || null,
+          status: BookingStatus.PENDING,
+        }),
+      );
+      await m.save(
+        m.create(Payment, {
+          bookingId: booking.id,
+          amount: draft.totalAmount,
+          uniqueCode: code,
+          transferAmount: draft.totalAmount + code,
+          status: PaymentStatus.AWAITING_TRANSFER,
+          destBankName: profile.bankName!,
+          destAccountNumber: profile.bankAccountNumber!,
+          destAccountHolder: profile.bankAccountHolder!,
+          expiresAt: new Date(Date.now() + hours * HOUR),
+        }),
+      );
+      return booking;
+    });
+
+    return this.findOneFor(saved.id, user);
+  }
+
+  private async draftService(dto: CreateBookingDto, start: string) {
+    const svc = await this.services.findOne({ where: { id: dto.itemId } });
+    if (!svc) throw new NotFoundException('Paket trip tidak ditemukan.');
+
+    const people = dto.numberOfPeople ?? 1;
+    if (people > svc.maxGroupSize) {
+      throw new BadRequestException(`Maksimal ${svc.maxGroupSize} orang untuk paket ini.`);
+    }
+    const days = Math.max(1, svc.duration ?? 1);
+    const end = addDays(start, days - 1);
+
+    // A guide can only lead one trip at a time.
+    const clash = await this.bookings.find({
+      where: { providerId: svc.guideId, itemType: BookingType.SERVICE, status: In(ACTIVE) },
+      select: ['startDate', 'endDate'],
+    });
+    if (clash.some((b) => rangesOverlap(start, end, b.startDate, b.endDate))) {
+      throw new BadRequestException('Guide sudah memiliki jadwal di tanggal tersebut. Pilih tanggal lain.');
+    }
+
+    const participants = this.checkVariants(svc.variants, dto.items, people, 'Peserta');
+    return {
+      providerId: svc.guideId,
+      endDate: end,
+      quantity: 1,
+      numberOfPeople: people,
+      totalAmount: Number(svc.price),
+      bookingDetails: {
+        itemName: svc.title,
+        location: svc.location,
+        durationDays: days,
+        packagePrice: Number(svc.price),
+        maxGroupSize: svc.maxGroupSize,
+        participants,
+      },
+    };
+  }
+
+  private async draftGear(dto: CreateBookingDto, start: string) {
+    const g = await this.gear.findOne({ where: { id: dto.itemId } });
+    if (!g) throw new NotFoundException('Alat tidak ditemukan.');
+    if (!dto.endDate) throw new BadRequestException('Tanggal selesai wajib diisi.');
+
+    let days: number;
+    try {
+      days = inclusiveDays(start, dto.endDate);
+    } catch {
+      throw new BadRequestException('Tanggal selesai tidak boleh sebelum tanggal mulai.');
+    }
+    if (days > 30) throw new BadRequestException('Maksimal sewa 30 hari.');
+
+    const qty = dto.quantity ?? 1;
+    // ponytail: check-then-insert, not locked; two simultaneous bookings can oversell the last unit.
+    const available = g.stock - (await this.bookedUnits(g.id, start, dto.endDate));
+    if (qty > available) {
+      throw new BadRequestException(
+        available > 0
+          ? `Stok tersisa ${available} unit untuk tanggal tersebut.`
+          : 'Stok habis untuk tanggal tersebut.',
+      );
+    }
+
+    const units = this.checkVariants(g.variants, dto.items, qty, 'Unit');
+    const price = Number(g.rentalPricePerDay);
+    return {
+      providerId: g.ownerId,
+      endDate: dto.endDate,
+      quantity: qty,
+      numberOfPeople: null,
+      totalAmount: price * days * qty,
+      bookingDetails: {
+        itemName: g.name,
+        category: g.category,
+        durationDays: days,
+        pricePerDay: price,
+        units,
+      },
+    };
+  }
+
+  async bookedUnits(gearId: string, start: string, end: string): Promise<number> {
+    const rows = await this.bookings.find({
+      where: { itemId: gearId, itemType: BookingType.GEAR, status: In(ACTIVE) },
+      select: ['startDate', 'endDate', 'quantity'],
+    });
+    return rows
+      .filter((b) => rangesOverlap(start, end, b.startDate, b.endDate))
+      .reduce((sum, b) => sum + b.quantity, 0);
+  }
+
+  // Each unit/participant must pick one valid option for every variant.
+  private checkVariants(variants: Variant[] | null, items: BookingItemDto[] | undefined, count: number, label: string) {
+    if (!variants?.length) return [];
+    if (!items || items.length !== count) {
+      throw new BadRequestException(`Pilih varian untuk setiap ${label.toLowerCase()} (${count}).`);
+    }
+    return items.map((item, i) => {
+      const picked = item.selectedVariants ?? [];
+      for (const v of variants) {
+        const sel = picked.find((p) => p.variantName === v.name);
+        if (!sel || !v.options.includes(sel.selectedOption)) {
+          throw new BadRequestException(`${label} ${i + 1}: pilih ${v.name}.`);
         }
+      }
+      return { index: i + 1, selectedVariants: picked.filter((p) => variants.some((v) => v.name === p.variantName)) };
+    });
+  }
 
-        return query.getMany();
+  // ------------------------------------------------------------------ read
+
+  // Lazily expire unpaid bookings; cheaper than a cron on serverless.
+  async expireOverdue() {
+    const res = await this.payments
+      .createQueryBuilder()
+      .update(Payment)
+      .set({ status: PaymentStatus.EXPIRED })
+      .where('status IN (:...s)', { s: [PaymentStatus.AWAITING_TRANSFER, PaymentStatus.REJECTED] })
+      .andWhere('"expiresAt" < now()')
+      .returning(['bookingId'])
+      .execute();
+    const ids = (res.raw as { bookingId: string }[]).map((r) => r.bookingId);
+    if (ids.length) {
+      await this.bookings.update({ id: In(ids), status: BookingStatus.PENDING }, { status: BookingStatus.EXPIRED });
     }
+  }
 
-    async findOne(id: string): Promise<Booking> {
-        const booking = await this.bookingRepository.findOne({ 
-            where: { id },
-            relations: ['user']
-        });
+  async findMine(user: User) {
+    await this.expireOverdue();
+    const rows = await this.bookings.find({
+      where: { userId: user.id },
+      relations: ['provider', 'provider.profile'],
+      order: { createdAt: 'DESC' },
+    });
+    return this.hydrate(rows);
+  }
 
-        if (!booking) {
-            throw new NotFoundException(`Booking ${id} not found`);
-        }
+  async findIncoming(user: User, status?: string) {
+    this.assertProvider(user);
+    await this.expireOverdue();
+    const rows = await this.bookings.find({
+      where: { providerId: user.id },
+      relations: ['user'],
+      order: { createdAt: 'DESC' },
+    });
+    const data = await this.hydrate(rows, true);
+    if (!status || status === 'ALL') return data;
+    if (status === 'WAITING_VERIFICATION') return data.filter((d) => d.payment?.status === status);
+    return data.filter((d) => d.status === status);
+  }
 
-        return booking;
+  async findOneFor(id: string, user: User) {
+    await this.expireOverdue();
+    const booking = await this.bookings.findOne({
+      where: { id },
+      relations: ['user', 'provider', 'provider.profile'],
+    });
+    if (!booking || (booking.userId !== user.id && booking.providerId !== user.id)) {
+      throw new NotFoundException('Pesanan tidak ditemukan.');
     }
+    const [row] = await this.hydrate([booking], booking.providerId === user.id);
+    return { ...row, viewerRole: booking.providerId === user.id ? 'provider' : 'customer' };
+  }
 
-    async updateStatus(id: string, status: BookingStatus): Promise<Booking> {
-        const booking = await this.findOne(id);
+  // Attaches payment + item summary, and only the contact details the viewer may see.
+  private async hydrate(rows: Booking[], asProvider = false) {
+    if (!rows.length) return [];
+    const ids = rows.map((b) => b.id);
+    const svcIds = rows.filter((b) => b.itemType === BookingType.SERVICE).map((b) => b.itemId);
+    const gearIds = rows.filter((b) => b.itemType === BookingType.GEAR).map((b) => b.itemId);
+    const [payments, svcs, gears] = await Promise.all([
+      this.payments.find({ where: { bookingId: In(ids) } }),
+      svcIds.length ? this.services.find({ where: { id: In(svcIds) } }) : ([] as Service[]),
+      gearIds.length ? this.gear.find({ where: { id: In(gearIds) } }) : ([] as Gear[]),
+    ]);
 
-        if (status === BookingStatus.CANCELLED) {
-            booking.cancelledAt = new Date();
-        } else if (status === BookingStatus.COMPLETED) {
-            booking.completedAt = new Date();
-        }
+    return rows.map((b) => {
+      const payment = payments.find((p) => p.bookingId === b.id) ?? null;
+      const svc = svcs.find((s) => s.id === b.itemId);
+      const g = gears.find((x) => x.id === b.itemId);
+      const item = svc
+        ? { id: svc.id, title: svc.title, subtitle: svc.location, image: svc.images?.[0]?.url ?? null }
+        : g
+          ? { id: g.id, title: g.name, subtitle: g.category, image: g.images?.[0]?.url ?? null }
+          : { id: b.itemId, title: b.bookingDetails?.itemName ?? 'Item dihapus', subtitle: null, image: null };
 
-        booking.status = status;
-        return this.bookingRepository.save(booking);
-    }
-
-    async cancel(id: string): Promise<Booking> {
-        return this.updateStatus(id, BookingStatus.CANCELLED);
-    }
-
-    async complete(id: string): Promise<Booking> {
-        return this.updateStatus(id, BookingStatus.COMPLETED);
-    }
-
-    private validateVariants(
-        availableVariants: { name: string; options: string[] }[] | null | undefined,
-        selectedVariants: { variantName: string; selectedOption: string }[],
-        itemLabel: string = 'Item'
-    ): void {
-        if (!availableVariants || availableVariants.length === 0) {
-            if (selectedVariants.length > 0) {
-                throw new BadRequestException(`${itemLabel} does not have variants`);
+      const paid = PAID.includes(b.status);
+      const { user, provider, ...rest } = b;
+      return {
+        ...rest,
+        item,
+        payment,
+        customer: asProvider && user
+          ? { id: user.id, fullName: user.fullName, email: user.email, phoneNumber: user.phoneNumber }
+          : undefined,
+        provider: !asProvider && provider
+          ? {
+              id: provider.id,
+              fullName: provider.fullName,
+              storeName: provider.profile?.storeName ?? null,
+              baseLocation: provider.profile?.baseLocation ?? null,
+              // Contact details are revealed once the transfer is verified.
+              phoneNumber: paid ? provider.phoneNumber : null,
             }
-            return;
-        }
+          : undefined,
+      };
+    });
+  }
 
-        // Validasi setiap selected variant
-        selectedVariants.forEach(selected => {
-            const variant = availableVariants.find(v => v.name === selected.variantName);
-            
-            if (!variant) {
-                throw new BadRequestException(
-                    `${itemLabel}: Variant "${selected.variantName}" not found. Available variants: ${availableVariants.map(v => v.name).join(', ')}`
-                );
-            }
+  // ------------------------------------------------------------- lifecycle
 
-            if (!variant.options.includes(selected.selectedOption)) {
-                throw new BadRequestException(
-                    `${itemLabel}: Option "${selected.selectedOption}" not available for variant "${selected.variantName}". Available options: ${variant.options.join(', ')}`
-                );
-            }
-        });
+  private async loadOwned(id: string, user: User, as: 'customer' | 'provider') {
+    await this.expireOverdue();
+    const booking = await this.bookings.findOne({ where: { id } });
+    const owner = as === 'customer' ? booking?.userId : booking?.providerId;
+    if (!booking || owner !== user.id) throw new NotFoundException('Pesanan tidak ditemukan.');
+    const payment = await this.payments.findOne({ where: { bookingId: id } });
+    if (!payment) throw new NotFoundException('Data pembayaran tidak ditemukan.');
+    return { booking, payment };
+  }
+
+  async submitProof(id: string, user: User, dto: SubmitProofDto) {
+    const { booking, payment } = await this.loadOwned(id, user, 'customer');
+    if (![PaymentStatus.AWAITING_TRANSFER, PaymentStatus.REJECTED].includes(payment.status)) {
+      throw new BadRequestException('Bukti transfer tidak bisa dikirim untuk status ini.');
+    }
+    // Only accept files uploaded through our signed-upload endpoint for this user.
+    const base = this.config.get<string>('SUPABASE_URL');
+    const bucket = this.config.get<string>('STORAGE_BUCKET') ?? 'sahabat-mendaki';
+    const prefix = `${base}/storage/v1/object/public/${bucket}/proofs/${user.id}/`;
+    if (base && !dto.proofUrl.startsWith(prefix)) {
+      throw new BadRequestException('File bukti transfer tidak valid. Unggah ulang lewat formulir.');
+    }
+    if (dto.transferDate > todayInLombok()) {
+      throw new BadRequestException('Tanggal transfer tidak boleh di masa depan.');
     }
 
-    async findOneWithPayment(id: string): Promise<any> {
-        const booking = await this.findOne(id);
-        
-        // Get payment details for this booking
-        try {
-            const payments = await this.paymentsService.getPaymentsByBookingId(id);
-            return {
-                booking,
-                payments,
-            };
-        } catch (error) {
-            this.logger.error(`Failed to get payments for booking ${id}`, error);
-            return {
-                booking,
-                payments: [],
-            };
-        }
+    Object.assign(payment, {
+      proofUrl: dto.proofUrl,
+      senderBankName: dto.senderBankName.trim(),
+      senderAccountName: dto.senderAccountName.trim(),
+      transferredAt: new Date(`${dto.transferDate}T12:00:00+08:00`),
+      submittedAt: new Date(),
+      rejectionReason: null,
+      status: PaymentStatus.WAITING_VERIFICATION,
+    });
+    await this.payments.save(payment);
+    return this.findOneFor(booking.id, user);
+  }
+
+  async verify(id: string, user: User) {
+    const { booking, payment } = await this.loadOwned(id, user, 'provider');
+    if (payment.status !== PaymentStatus.WAITING_VERIFICATION) {
+      throw new BadRequestException('Tidak ada bukti transfer yang menunggu verifikasi.');
+    }
+    await this.dataSource.transaction(async (m) => {
+      await m.update(Payment, payment.id, {
+        status: PaymentStatus.VERIFIED,
+        verifiedAt: new Date(),
+        verifiedById: user.id,
+      });
+      await m.update(Booking, booking.id, { status: BookingStatus.CONFIRMED });
+    });
+    return this.findOneFor(booking.id, user);
+  }
+
+  async reject(id: string, user: User, dto: RejectPaymentDto) {
+    const { booking, payment } = await this.loadOwned(id, user, 'provider');
+    if (payment.status !== PaymentStatus.WAITING_VERIFICATION) {
+      throw new BadRequestException('Tidak ada bukti transfer yang menunggu verifikasi.');
+    }
+    // Give the customer at least 12 hours to re-upload.
+    const minDeadline = new Date(Date.now() + 12 * HOUR);
+    await this.payments.update(payment.id, {
+      status: PaymentStatus.REJECTED,
+      rejectionReason: dto.reason.trim(),
+      expiresAt: payment.expiresAt > minDeadline ? payment.expiresAt : minDeadline,
+    });
+    return this.findOneFor(booking.id, user);
+  }
+
+  async cancel(id: string, user: User) {
+    await this.expireOverdue();
+    const booking = await this.bookings.findOne({ where: { id } });
+    if (!booking || (booking.userId !== user.id && booking.providerId !== user.id)) {
+      throw new NotFoundException('Pesanan tidak ditemukan.');
+    }
+    if (booking.status !== BookingStatus.PENDING) {
+      throw new BadRequestException('Hanya pesanan yang belum terkonfirmasi yang bisa dibatalkan.');
+    }
+    await this.dataSource.transaction(async (m) => {
+      await m.update(Booking, id, { status: BookingStatus.CANCELLED, cancelledAt: new Date() });
+      await m.update(Payment, { bookingId: id }, { status: PaymentStatus.CANCELLED });
+    });
+    return this.findOneFor(id, user);
+  }
+
+  async complete(id: string, user: User) {
+    const { booking } = await this.loadOwned(id, user, 'provider');
+    if (booking.status !== BookingStatus.CONFIRMED) {
+      throw new BadRequestException('Hanya pesanan terkonfirmasi yang bisa diselesaikan.');
+    }
+    await this.bookings.update(id, { status: BookingStatus.COMPLETED, completedAt: new Date() });
+    return this.findOneFor(id, user);
+  }
+
+  // -------------------------------------------------------------- cashflow
+
+  async cashflow(user: User) {
+    this.assertProvider(user);
+    await this.expireOverdue();
+    const rows = await this.bookings.find({
+      where: { providerId: user.id },
+      relations: ['user'],
+      order: { createdAt: 'DESC' },
+    });
+    const payments = rows.length
+      ? await this.payments.find({ where: { bookingId: In(rows.map((r) => r.id)) } })
+      : [];
+    const payOf = (id: string) => payments.find((p) => p.bookingId === id);
+
+    let totalRevenue = 0;
+    let awaitingVerification = 0;
+    let awaitingTransfer = 0;
+    const monthly = new Map<string, number>();
+    // Last 6 months, oldest first, so the chart has no gaps.
+    const now = new Date();
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+      monthly.set(d.toISOString().slice(0, 7), 0);
     }
 
-    async getProviderCashflow(user: User): Promise<CashflowStatsDto> {
-        let itemIds: string[] = [];
-        let itemType: BookingType;
-
-        // 1. Tentukan Role & Ambil ID Item milik User
-        if (user.role === 'GEAR_OWNER') {
-            itemType = BookingType.GEAR;
-            // Ambil semua ID gear milik owner ini
-            const gears = await this.gearRepository.find({
-                where: { owner: { id: user.id } },
-                select: ['id']
-            });
-            itemIds = gears.map(g => g.id);
-
-        } else if (user.role === 'GUIDE') {
-            itemType = BookingType.SERVICE;
-            // Ambil semua ID service milik guide ini
-            const services = await this.serviceRepository.find({
-                where: { guide: { id: user.id } },
-                select: ['id']
-            });
-            itemIds = services.map(s => s.id);
-        } else {
-            throw new BadRequestException('Only providers (Guide/Gear Owner) can access cashflow.');
-        }
-
-        // Jika tidak punya item sama sekali, return 0
-        if (itemIds.length === 0) {
-            return {
-                totalRevenue: 0,
-                pendingRevenue: 0,
-                totalBookings: 0,
-                completedBookings: 0,
-                recentTransactions: []
-            };
-        }
-
-        // 2. Query Booking berdasarkan itemIds tersebut
-        const bookings = await this.bookingRepository.find({
-            where: {
-                itemType: itemType,
-                itemId: In(itemIds) // Filter booking yg itemId-nya ada di daftar itemIds milik user
-            },
-            order: { createdAt: 'DESC' },
-            relations: ['user'] // Load info penyewa (customer)
-        });
-
-        // 3. Hitung Statistik
-        let totalRevenue = 0;
-        let pendingRevenue = 0;
-        let completedCount = 0;
-
-        const transactions = bookings.map(b => {
-            // Hitung Revenue (Hanya yang CONFIRMED/COMPLETED/SETTLED dianggap Revenue cair)
-            // Asumsi: Status dari BookingStatus enum Anda
-            if ([BookingStatus.CONFIRMED, BookingStatus.COMPLETED].includes(b.status)) {
-                totalRevenue += Number(b.totalAmount);
-                completedCount++;
-            } else if (b.status === BookingStatus.PENDING) {
-                pendingRevenue += Number(b.totalAmount);
-            }
-
-            // Format data transaksi untuk frontend
-            return {
-                id: b.id,
-                date: b.createdAt,
-                customerName: b.user?.fullName || 'Unknown',
-                itemName: b.bookingDetails?.itemName || 'Item',
-                amount: Number(b.totalAmount),
-                status: b.status
-            };
-        });
-
-        return {
-            totalRevenue,
-            pendingRevenue,
-            totalBookings: bookings.length,
-            completedBookings: completedCount,
-            recentTransactions: transactions // Kirim semua atau slice(0, 10)
-        };
+    for (const b of rows) {
+      const p = payOf(b.id);
+      if (PAID.includes(b.status)) {
+        totalRevenue += b.totalAmount;
+        const key = (p?.verifiedAt ?? b.createdAt).toISOString().slice(0, 7);
+        if (monthly.has(key)) monthly.set(key, monthly.get(key)! + b.totalAmount);
+      } else if (b.status === BookingStatus.PENDING) {
+        if (p?.status === PaymentStatus.WAITING_VERIFICATION) awaitingVerification += b.totalAmount;
+        else awaitingTransfer += b.totalAmount;
+      }
     }
+
+    return {
+      totalRevenue,
+      awaitingVerification,
+      awaitingTransfer,
+      totalBookings: rows.length,
+      completedBookings: rows.filter((b) => b.status === BookingStatus.COMPLETED).length,
+      monthly: [...monthly].map(([month, revenue]) => ({ month, revenue })),
+      recentTransactions: rows.slice(0, 20).map((b) => ({
+        id: b.id,
+        code: b.code,
+        date: b.createdAt,
+        customerName: b.user?.fullName ?? '-',
+        itemName: b.bookingDetails?.itemName ?? 'Item',
+        amount: b.totalAmount,
+        status: b.status,
+        paymentStatus: payOf(b.id)?.status ?? null,
+      })),
+    };
+  }
+
+  private assertProvider(user: User) {
+    if (user.role !== UserRole.GUIDE && user.role !== UserRole.GEAR_OWNER) {
+      throw new ForbiddenException('Khusus akun mitra.');
+    }
+  }
 }

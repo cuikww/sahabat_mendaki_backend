@@ -57,7 +57,6 @@ export class SearchService {
     private readonly logger = new Logger(SearchService.name);
 
     async search(searchDto: SearchDto): Promise<SearchResponse> {
-        this.logger.log(`search called: ${JSON.stringify(searchDto)}`);
         const {
             query,
             type,
@@ -118,6 +117,8 @@ export class SearchService {
                 'guide.fullName AS guide_fullName',
                 'guide.profilePicture AS guide_profilePicture',
                 'profile.bio AS profile_bio',
+                'profile.experience AS profile_experience',
+                'profile.baseLocation AS profile_base',
             ])
             .addSelect('ARRAY_AGG(images.url) FILTER (WHERE images.url IS NOT NULL)', 'images_urls')
             .addSelect('COALESCE(AVG(reviews.rating), 0)', 'avgRating')
@@ -126,8 +127,8 @@ export class SearchService {
 
         if (query) {
             const likeQuery = `%${query}%`;
-            gearQuery = gearQuery.andWhere('gear.name ILIKE :query OR gear.description ILIKE :query', { query: likeQuery });
-            serviceQuery = serviceQuery.andWhere('service.title ILIKE :query OR service.description ILIKE :query', { query: likeQuery });
+            gearQuery = gearQuery.andWhere('(gear.name ILIKE :query OR gear.description ILIKE :query)', { query: likeQuery });
+            serviceQuery = serviceQuery.andWhere('(service.title ILIKE :query OR service.description ILIKE :query OR service.location ILIKE :query)', { query: likeQuery });
         }
 
         if (category) {
@@ -161,8 +162,8 @@ export class SearchService {
                 serviceQuery = serviceQuery.orderBy('service.price', 'DESC');
                 break;
             case 'rating_desc':
-                gearQuery = gearQuery.addOrderBy('avgRating', 'DESC');
-                serviceQuery = serviceQuery.addOrderBy('avgRating', 'DESC');
+                gearQuery = gearQuery.orderBy('"avgRating"', 'DESC').addOrderBy('gear.createdAt', 'DESC');
+                serviceQuery = serviceQuery.orderBy('"avgRating"', 'DESC').addOrderBy('service.createdAt', 'DESC');
                 break;
             case 'newest':
                 gearQuery = gearQuery.orderBy('gear.createdAt', 'DESC');
@@ -182,9 +183,9 @@ export class SearchService {
                 gearQuery.offset(skip).limit(limit).getRawMany<GearRawResult>(),
                 gearQuery.getCount(),
             ]);
-            this.logger.debug(`gear raw rows: ${JSON.stringify(raw)}`);
+            
             gearResults = raw.map(row => this.mapGearResult(row));
-            if (!type) total += count;
+            total += count;
         }
 
         if (!type || type === 'service') {
@@ -192,9 +193,8 @@ export class SearchService {
                 serviceQuery.offset(skip).limit(limit).getRawMany<ServiceRawResult>(),
                 serviceQuery.getCount(),
             ]);
-            this.logger.debug(`service raw rows: ${JSON.stringify(raw)}`);
             serviceResults = raw.map(row => this.mapServiceResult(row));
-            if (!type) total += count;
+            total += count;
         }
 
         let combined: (GearResult | ServiceResult)[] = [];
@@ -217,12 +217,9 @@ export class SearchService {
                     return 0;
                 })
                 .slice(0, limit);
-            total = gearResults.length + serviceResults.length;
         } else {
             combined = type === 'gear' ? gearResults : serviceResults;
         }
-
-        this.logger.log(`search result count: combined=${combined.length} total=${total}`);
         return {
             data: combined,
             pagination: {
@@ -260,8 +257,6 @@ export class SearchService {
             rating: parseFloat(row.avgRating) || 0,
             reviewCount: parseInt(row.reviewCount) || 0,
         };
-        this.logger.debug(`extracted gear raw rentalPricePerDay=${rawRental}, stock=${rawStock}, variants=${JSON.stringify(rawVariants)}`);
-        this.logger.debug(`mapped gear result: ${JSON.stringify(mapped)}`);
         return mapped;
     }
 
@@ -289,12 +284,12 @@ export class SearchService {
                 fullName: row.guide_fullName,
                 profilePicture: row.guide_profilePicture,
                 bio: row.profile_bio,
+                experience: anyRow.profile_experience ?? null,
+                baseLocation: anyRow.profile_base ?? null,
             },
             rating: parseFloat(row.avgRating) || 0,
             reviewCount: parseInt(row.reviewCount) || 0,
         };
-        this.logger.debug(`extracted service raw price=${rawPrice}, duration=${rawDuration}, maxGroupSize=${rawMaxGroup}, variants=${JSON.stringify(rawVariants)}`);
-        this.logger.debug(`mapped service result: ${JSON.stringify(mapped)}`);
         return mapped;
     }
 }

@@ -1,71 +1,48 @@
-// src/app.module.ts
-
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { APP_GUARD } from '@nestjs/core';
 import { AppController } from './app.controller';
-import { AppService } from './app.service';
 import { BookingsModule } from './bookings/bookings.module';
-import { PaymentsModule } from './payments/payments.module';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { GearModule } from './gear/gear.module';
 import { ServicesModule } from './services/service.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { SearchModule } from './search/search.module';
-import { APP_GUARD } from '@nestjs/core';
-import { JwtAuthGuard } from './auth/guards/jwt-auth.guard'; // Pastikan ini di-import
+import { UploadsController } from './uploads/uploads.controller';
+import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-    }),
-
+    ConfigModule.forRoot({ isGlobal: true }),
     TypeOrmModule.forRootAsync({
-      imports: [
-        UsersModule,
-        AuthModule,
-        GearModule,
-        ServicesModule,
-        ReviewsModule,
-        SearchModule,
-        ConfigModule,
-      ],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
+      useFactory: (config: ConfigService) => ({
         type: 'postgres',
-        host: configService.get<string>('DB_HOST'),
-        port: configService.get<number>('DB_PORT'),
-        username: configService.get<string>('DB_USERNAME'),
-        password: configService.get<string>('DB_PASSWORD'),
-        database: configService.get<string>('DB_DATABASE'),
+        host: config.get<string>('DB_HOST'),
+        port: Number(config.get('DB_PORT') ?? 5432),
+        username: config.get<string>('DB_USERNAME'),
+        password: config.get<string>('DB_PASSWORD'),
+        database: config.get<string>('DB_DATABASE'),
         autoLoadEntities: true,
-        synchronize: true, // ENABLED FOR DEVELOPMENT ONLY - Turn off in production
-        logging: ['error', 'query'], // Keep useful logs for debugging
-        ssl: {
-          rejectUnauthorized: false,
-        },
+        // Schema is created by `npm run seed`; keep this off in production.
+        synchronize: config.get('DB_SYNC') === 'true',
+        logging: ['error'],
+        ssl: { rejectUnauthorized: false },
+        // Serverless: each instance keeps a tiny pool against the Supabase pooler.
+        extra: { max: Number(config.get('DB_POOL_MAX') ?? 3) },
       }),
     }),
-
-    // Modules
     UsersModule,
     BookingsModule,
-    PaymentsModule,
     AuthModule,
     GearModule,
     ServicesModule,
     ReviewsModule,
     SearchModule,
   ],
-  controllers: [AppController],
-  providers: [
-    AppService,
-    {
-      provide: APP_GUARD,
-      useClass: JwtAuthGuard, // SEMUA ROUTE DILINDUNGI JWT
-    },
-  ],
+  controllers: [AppController, UploadsController],
+  providers: [{ provide: APP_GUARD, useClass: JwtAuthGuard }],
 })
-export class AppModule { }
+export class AppModule {}

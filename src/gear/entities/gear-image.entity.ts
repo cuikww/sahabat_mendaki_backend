@@ -15,7 +15,7 @@ export class GearImage {
   @Column()
   url: string;
 
-  @Column()
+  @Column({ type: 'uuid' })
   gearId: string;
 
   @ManyToOne(() => Gear, (gear) => gear.images, { onDelete: 'CASCADE' })

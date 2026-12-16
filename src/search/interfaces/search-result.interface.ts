@@ -34,6 +34,8 @@ export interface ServiceResult {
         fullName: string;
         profilePicture?: string | null;
         bio?: string | null;
+        experience?: number | null;
+        baseLocation?: string | null;
     };
     rating: number;
     reviewCount: number;
