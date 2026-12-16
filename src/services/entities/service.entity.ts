@@ -26,7 +26,7 @@ export class Service {
   @Column()
   location: string; // e.g., "Gunung Rinjani", "Lombok"
 
-  @Column('float')
+  @Column('int')
   price: number; // Harga paket fix (bukan per hari, bukan per orang)
 
   @Column('int', { nullable: true })
@@ -38,7 +38,7 @@ export class Service {
   @Column('jsonb', { nullable: true })
   variants: { name: string; options: string[] }[]; // e.g., [{ name: 'Paket', options: ['Basic', 'Premium'] }]
 
-  @Column()
+  @Column({ type: 'uuid' })
   guideId: string; // Kolom untuk mempercepat pengecekan kepemilikan
 
   @ManyToOne(() => User, (user) => user.guideServices, { onDelete: 'CASCADE' })
@@ -54,9 +54,9 @@ export class Service {
   @OneToMany(() => Review, (review) => review.service) // <-- Diubah dari review.gear
   reviews: Review[];
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;
 }

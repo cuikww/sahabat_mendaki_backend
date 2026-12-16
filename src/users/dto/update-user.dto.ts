@@ -1,37 +1,64 @@
-import { IsString, IsOptional, IsInt, IsArray } from 'class-validator';
+import { IsString, IsOptional, IsInt, IsArray, Min, Max, MaxLength, Matches, IsUrl } from 'class-validator';
 
 export class UpdateUserDto {
-  @IsString()
   @IsOptional()
+  @IsString()
+  @MaxLength(100)
   fullName?: string;
 
-  @IsString()
   @IsOptional()
+  @Matches(/^\+?[0-9 ]{8,16}$/, { message: 'Nomor WhatsApp tidak valid' })
   phoneNumber?: string;
 
   @IsOptional()
-  @IsString()
+  @IsUrl()
   profilePicture?: string;
 
-  // Profile fields
-  @IsString()
+  // Profile (guide)
   @IsOptional()
+  @IsString()
+  @MaxLength(1000)
   bio?: string;
 
-  @IsInt()
   @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(60)
   experience?: number;
-  
+
+  @IsOptional()
   @IsArray()
   @IsString({ each: true })
-  @IsOptional()
   certifications?: string[];
 
-  @IsString()
+  // Profile (gear owner)
   @IsOptional()
+  @IsString()
+  @MaxLength(100)
   storeName?: string;
 
-  @IsString()
   @IsOptional()
+  @IsString()
+  @MaxLength(200)
   storeAddress?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  baseLocation?: string;
+
+  // Payout account (providers)
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  bankName?: string;
+
+  @IsOptional()
+  @Matches(/^[0-9]{6,20}$/, { message: 'Nomor rekening hanya angka (6–20 digit)' })
+  bankAccountNumber?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  bankAccountHolder?: string;
 }

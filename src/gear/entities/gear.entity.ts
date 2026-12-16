@@ -26,10 +26,10 @@ export class Gear {
   @Column()
   category: string;
 
-  @Column({ nullable: true })
-  brand: string;
+  @Column({ type: 'varchar', nullable: true })
+  brand: string | null;
 
-  @Column('float')
+  @Column('int')
   rentalPricePerDay: number;
 
   @Column('int', { default: 1 })
@@ -38,7 +38,7 @@ export class Gear {
   @Column('jsonb', { nullable: true })
   variants: { name: string; options: string[] }[]; // e.g., [{ name: 'Size', options: ['40', '41', '42'] }]
 
-  @Column()
+  @Column({ type: 'uuid' })
   ownerId: string; // Kolom ini mempercepat pengecekan kepemilikan
 
   @ManyToOne(() => User, (user) => user.ownedGear, { onDelete: 'CASCADE' })
@@ -54,9 +54,9 @@ export class Gear {
   @OneToMany(() => Review, (review) => review.gear)
   reviews: Review[];
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;
 }

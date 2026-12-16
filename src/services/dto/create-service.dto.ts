@@ -4,7 +4,7 @@ import {
   IsNumber,
   Min,
   IsInt,
-  IsUrl,
+  Matches,
   IsArray,
   IsOptional,
   ValidateNested
@@ -56,7 +56,7 @@ export class CreateServiceDto {
   variants?: VariantDto[]; // e.g., [{ name: "Paket", options: ["Basic", "Premium"] }]
 
   @IsArray()
-  @IsUrl({}, { each: true })
+  @Matches(/^(https:\/\/|\/)\S+$/, { each: true, message: 'Setiap gambar harus URL https atau path lokal' })
   @IsOptional()
   images?: string[]; // Array of image URLs
 }

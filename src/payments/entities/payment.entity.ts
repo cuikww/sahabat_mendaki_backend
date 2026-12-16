@@ -1,65 +1,99 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  UpdateDateColumn,
+  ManyToOne,
+  JoinColumn,
+} from 'typeorm';
 import { Booking } from '../../bookings/entities/booking.entity';
 
+// Manual bank transfer lifecycle:
+// AWAITING_TRANSFER -> (customer uploads proof) -> WAITING_VERIFICATION
+//   -> VERIFIED (provider confirms)  | REJECTED (customer may re-upload)
+// AWAITING_TRANSFER / REJECTED past expiresAt -> EXPIRED
 export enum PaymentStatus {
-    PENDING = 'PENDING',
-    AUTHORIZED = 'AUTHORIZED',
-    CAPTURED = 'CAPTURED',
-    SETTLED = 'SETTLED',
-    DENIED = 'DENIED',
-    EXPIRED = 'EXPIRED',
-    FAILED = 'FAILED',
-    REFUNDED = 'REFUNDED',
-    PARTIAL_REFUNDED = 'PARTIAL_REFUNDED',
-    CANCELLED = 'CANCELLED'
+  AWAITING_TRANSFER = 'AWAITING_TRANSFER',
+  WAITING_VERIFICATION = 'WAITING_VERIFICATION',
+  VERIFIED = 'VERIFIED',
+  REJECTED = 'REJECTED',
+  EXPIRED = 'EXPIRED',
+  CANCELLED = 'CANCELLED',
 }
+
+const money = {
+  type: 'decimal' as const,
+  precision: 12,
+  scale: 2,
+  transformer: { to: (v: number) => v, from: (v: string) => Number(v) },
+};
 
 @Entity('payments')
 export class Payment {
-    @PrimaryGeneratedColumn('uuid')
-    id: string;
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
 
-    @Column({ type: 'uuid' })
-    bookingId: string;
+  @Column({ type: 'uuid' })
+  bookingId: string;
 
-    @ManyToOne(() => Booking)
-    @JoinColumn({ name: 'bookingId' })
-    booking: Booking;
+  @ManyToOne(() => Booking, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'bookingId' })
+  booking: Booking;
 
-    @Column({ type: 'decimal', precision: 10, scale: 2 })
-    amount: number;
+  @Column(money)
+  amount: number;
 
-    @Column({ length: 3, default: 'IDR' })
-    currency: string;
+  // 3-digit code added to the amount so the provider can match the mutation.
+  @Column('int')
+  uniqueCode: number;
 
-    @Column({ 
-        type: 'enum',
-        enum: PaymentStatus,
-        default: PaymentStatus.PENDING
-    })
-    status: PaymentStatus;
+  @Column(money)
+  transferAmount: number;
 
-    @Column({ nullable: true })
-    midtransOrderId: string;
+  @Column({ type: 'enum', enum: PaymentStatus, default: PaymentStatus.AWAITING_TRANSFER })
+  status: PaymentStatus;
 
-    @Column({ nullable: true })
-    midtransTransactionId: string;
+  // Snapshot of the provider's account at booking time.
+  @Column()
+  destBankName: string;
 
-    @Column({ type: 'jsonb', nullable: true })
-    paymentDetails: any;
+  @Column()
+  destAccountNumber: string;
 
-    @Column({ nullable: true })
-    paymentMethod: string;
+  @Column()
+  destAccountHolder: string;
 
-    @Column({ nullable: true })
-    failureReason: string;
+  @Column({ type: 'varchar', nullable: true })
+  proofUrl: string | null;
 
-    @CreateDateColumn()
-    createdAt: Date;
+  @Column({ type: 'varchar', nullable: true })
+  senderBankName: string | null;
 
-    @UpdateDateColumn()
-    updatedAt: Date;
+  @Column({ type: 'varchar', nullable: true })
+  senderAccountName: string | null;
 
-    @Column({ nullable: true })
-    expiresAt: Date;
+  @Column({ type: 'timestamptz', nullable: true })
+  transferredAt: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  submittedAt: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  verifiedAt: Date | null;
+
+  @Column({ type: 'uuid', nullable: true })
+  verifiedById: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  rejectionReason: string | null;
+
+  @Column({ type: 'timestamptz' })
+  expiresAt: Date;
+
+  @CreateDateColumn({ type: 'timestamptz' })
+  createdAt: Date;
+
+  @UpdateDateColumn({ type: 'timestamptz' })
+  updatedAt: Date;
 }

@@ -5,7 +5,7 @@ import {
   Min,
   IsOptional,
   IsArray,
-  IsUrl,
+  Matches,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -53,7 +53,7 @@ export class CreateGearDto {
   variants?: VariantDto[]; // e.g., [{ name: "Size", options: ["40", "41", "42"] }]
 
   @IsArray()
-  @IsUrl({}, { each: true })
+  @Matches(/^(https:\/\/|\/)\S+$/, { each: true, message: 'Setiap gambar harus URL https atau path lokal' })
   @IsOptional()
   images?: string[]; // Array of image URLs
 }

@@ -19,15 +19,11 @@ export class AuthService {
 
   // Method registrasi untuk Pelanggan
   async registerCustomer(registerDto: RegisterCustomerDto) {
-    this.logger.log(`registerCustomer: ${registerDto.email}`);
     return this.registerUser(registerDto, UserRole.CUSTOMER);
   }
 
   // Method registrasi untuk Penyedia Jasa/Gear
   async registerProvider(registerDto: RegisterProviderDto) {
-    this.logger.log(`registerProvider: ${registerDto.email} role=${registerDto.role}`);
-    
-    // PERBAIKAN: Gunakan registerDto.role yang dikirim dari frontend
     return this.registerUser(registerDto, registerDto.role);
   }
   // Method private untuk logika registrasi yang sama
@@ -35,10 +31,9 @@ export class AuthService {
     registerDto: RegisterCustomerDto | RegisterProviderDto,
     role: UserRole,
   ): Promise<Omit<User, 'passwordHash'>> {
-    this.logger.log(`registerUser: email=${registerDto.email} role=${role}`);
     const existingUser = await this.usersService.findByEmail(registerDto.email);
     if (existingUser) {
-      throw new ConflictException('Email already registered');
+      throw new ConflictException('Email sudah terdaftar.');
     }
 
     const passwordHash = await bcrypt.hash(registerDto.password, 10);
@@ -50,30 +45,25 @@ export class AuthService {
   }
 
   async validateUser(email: string, pass: string): Promise<any> {
-    this.logger.log(`validateUser: ${email}`);
     const user = await this.usersService.findByEmail(email);
     if (user && (await bcrypt.compare(pass, user.passwordHash))) {
       const { passwordHash, ...result } = user;
-      this.logger.log(`validateUser: success for ${email}`);
       return result;
     }
-    this.logger.warn(`validateUser: failed for ${email}`);
     return null;
   }
 
   async login(loginDto: LoginDto) {
-    this.logger.log(`login attempt: ${loginDto.email}`);
     const user = await this.validateUser(loginDto.email, loginDto.password);
     if (!user) {
-      this.logger.warn(`login failed: ${loginDto.email}`);
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException('Email atau password salah.');
     }
 
     const payload = { email: user.email, sub: user.id, role: user.role };
     const token = await this.jwtService.signAsync(payload);
-    this.logger.log(`login success: ${loginDto.email}`);
     return {
       access_token: token,
+      user: { id: user.id, email: user.email, fullName: user.fullName, role: user.role },
     };
   }
 }

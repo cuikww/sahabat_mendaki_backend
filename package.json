@@ -1,7 +1,7 @@
 {
   "name": "sahabat_mendaki_backend",
   "version": "0.0.1",
-  "description": "",
+  "description": "REST API Sahabat Mendaki — booking guide & sewa alat pendakian Rinjani dengan pembayaran transfer manual.",
   "author": "",
   "private": true,
   "license": "UNLICENSED",
@@ -17,7 +17,9 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "seed": "node --env-file=.env -r ts-node/register scripts/seed.ts",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
@@ -28,8 +30,6 @@
     "@nestjs/passport": "^11.0.5",
     "@nestjs/platform-express": "^11.0.1",
     "@nestjs/typeorm": "^11.0.0",
-    "@types/axios": "^0.9.36",
-    "axios": "^1.13.2",
     "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",

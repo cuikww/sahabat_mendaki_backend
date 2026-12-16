@@ -23,7 +23,6 @@ export class UsersService {
     passwordHash: string,
   ): Promise<Omit<User, 'passwordHash'>> { // Tipe return diubah agar lebih akurat
     const { email, fullName, role } = registerDto;
-    this.logger.log(`create user: ${email} role=${role}`);
 
     const newUser = this.usersRepository.create({
       email,
@@ -63,14 +62,12 @@ export class UsersService {
   async findByEmail(email: string): Promise<User | undefined> {
     const user = await this.usersRepository.findOne({
       where: { email },
-      select: ['id', 'email', 'passwordHash', 'role'],
+      select: ['id', 'email', 'passwordHash', 'role', 'fullName'],
     });
     return user || undefined;
   }
 
   async update(id: string, updateUserDto: UpdateUserDto): Promise<User> {
-    this.logger.log(`update user: ${id} payload=${JSON.stringify(updateUserDto)}`);
-    
     // 1. PISAHKAN DATA
     // Kita ambil 'profilePicture' di sini agar TIDAK masuk ke variable 'profileData'
     const { fullName, phoneNumber, profilePicture, ...profileData } = updateUserDto;
